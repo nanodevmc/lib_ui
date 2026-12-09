@@ -46,13 +46,6 @@ int AdjustCustomEmojiSize(int emojiSize) {
 	return base::SafeRound(emojiSize * 1.12);
 }
 
-void CustomEmoji::paintWithRepaint(
-		QPainter &p,
-		const Context &context,
-		const Fn<bool(QRect)> &repaint) {
-	paint(p, context);
-}
-
 ShiftedEmoji::ShiftedEmoji(
 	std::unique_ptr<Ui::Text::CustomEmoji> wrapped,
 	QPoint shift)
@@ -189,13 +182,6 @@ CustomEmojiSemantics LimitedLoopsEmoji::semantics() {
 }
 
 void LimitedLoopsEmoji::paint(QPainter &p, const Context &context) {
-	paintWithRepaint(p, context, nullptr);
-}
-
-void LimitedLoopsEmoji::paintWithRepaint(
-		QPainter &p,
-		const Context &context,
-		const Fn<bool(QRect)> &repaint) {
 	if (_played < _limit) {
 		if (_wrapped->readyInDefaultState()) {
 			if (_inLoop) {
@@ -212,16 +198,16 @@ void LimitedLoopsEmoji::paintWithRepaint(
 		(_stopOnLast
 			? context.internal.forceLastFrame
 			: context.internal.forceFirstFrame) = true;
-		_wrapped->paintWithRepaint(p, context, repaint);
+		_wrapped->paint(p, context);
 		context.internal.forceFirstFrame = wasFirst;
 		context.internal.forceLastFrame = wasLast;
 	} else if (_played + 1 == _limit && _inLoop && _stopOnLast) {
 		const auto wasLast = context.internal.overrideFirstWithLastFrame;
 		context.internal.overrideFirstWithLastFrame = true;
-		_wrapped->paintWithRepaint(p, context, repaint);
+		_wrapped->paint(p, context);
 		context.internal.overrideFirstWithLastFrame = wasLast;
 	} else {
-		_wrapped->paintWithRepaint(p, context, repaint);
+		_wrapped->paint(p, context);
 	}
 }
 

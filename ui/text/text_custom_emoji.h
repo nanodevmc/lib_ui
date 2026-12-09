@@ -97,10 +97,6 @@ public:
 
 	using Context = CustomEmojiPaintContext;
 	virtual void paint(QPainter &p, const Context &context) = 0;
-	virtual void paintWithRepaint(
-		QPainter &p,
-		const Context &context,
-		const Fn<bool(QRect)> &repaint);
 	virtual void unload() = 0;
 	[[nodiscard]] virtual bool ready() = 0;
 	[[nodiscard]] virtual bool readyInDefaultState() = 0;
@@ -165,10 +161,6 @@ public:
 	EntitiesInText replacementEntities() override;
 	CustomEmojiSemantics semantics() override;
 	void paint(QPainter &p, const Context &context) override;
-	void paintWithRepaint(
-		QPainter &p,
-		const Context &context,
-		const Fn<bool(QRect)> &repaint) override;
 	void unload() override;
 	bool ready() override;
 	bool readyInDefaultState() override;

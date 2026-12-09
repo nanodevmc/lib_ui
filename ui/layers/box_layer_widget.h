@@ -13,7 +13,7 @@
 #include "ui/round_rect.h"
 #include "ui/rp_widget.h"
 
-class QPainter;
+class Painter;
 struct TextWithEntities;
 
 namespace anim {
@@ -59,6 +59,7 @@ public:
 
 	void setCustomCornersFilling(RectParts corners) override;
 	void clearButtons() override;
+	void clearBottomButtons() override;
 	void addButton(object_ptr<AbstractButton> button) override;
 	void addLeftButton(object_ptr<AbstractButton> button) override;
 	void addTopButton(object_ptr<AbstractButton> button) override;
@@ -115,7 +116,7 @@ protected:
 private:
 	struct LoadingProgress;
 
-	void paintAdditionalTitle(QPainter &p);
+	void paintAdditionalTitle(Painter &p);
 	void updateTitlePosition();
 
 	[[nodiscard]] const style::Box &st() const;

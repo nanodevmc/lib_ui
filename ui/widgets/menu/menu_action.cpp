@@ -105,7 +105,7 @@ QAccessible::State Action::accessibilityChildState(int index) const {
 }
 
 void Action::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	Painter p(this);
 	paint(p);
 }
 
@@ -118,7 +118,7 @@ void Action::paintBackground(QPainter &p, bool selected) {
 		selected ? _st.itemBgOver : _st.itemBg);
 }
 
-void Action::paintText(QPainter &p) {
+void Action::paintText(Painter &p) {
 	_text.drawLeftElided(
 		p,
 		_st.itemPadding.left(),
@@ -127,7 +127,7 @@ void Action::paintText(QPainter &p) {
 		width());
 }
 
-void Action::paint(QPainter &p) {
+void Action::paint(Painter &p) {
 	const auto enabled = isEnabled();
 	const auto selected = isSelected();
 	paintBackground(p, selected);
@@ -135,7 +135,15 @@ void Action::paint(QPainter &p) {
 		RippleButton::paintRipple(p, 0, 0);
 	}
 	if (const auto icon = (selected ? _iconOver : _icon)) {
-		icon->paint(p, _st.itemIconPosition, width());
+		const auto color = selected
+			? _st.itemFgOver
+			: (enabled ? _st.itemFg : _st.itemFgDisabled);
+		const auto rect = style::rtlrect(
+			QRect(_st.itemIconPosition, icon->size()),
+			width());
+		if (!_iconPainter || !_iconPainter(p, rect, color->c)) {
+			icon->paint(p, _st.itemIconPosition, width());
+		}
 	}
 	p.setPen(selected ? _st.itemFgOver : (enabled ? _st.itemFg : _st.itemFgDisabled));
 	paintText(p);
@@ -157,8 +165,7 @@ void Action::paint(QPainter &p) {
 		p.setPen(selected
 			? _st.itemFgShortcutOver
 			: (enabled ? _st.itemFgShortcut : _st.itemFgShortcutDisabled));
-		Ui::DrawTextRight(
-			p,
+		p.drawTextRight(
 			_st.itemPadding.right(),
 			_st.itemPadding.top(),
 			width(),
@@ -252,6 +259,19 @@ void Action::setIcon(
 		const style::icon *iconOver) {
 	_icon = icon;
 	_iconOver = iconOver ? iconOver : icon;
+	update();
+}
+
+void Action::setIconPainter(
+		Fn<bool(QPainter &, QRect, QColor)> painter,
+		rpl::producer<> changes) {
+	_iconPainterLifetime.destroy();
+	_iconPainter = std::move(painter);
+	if (changes) {
+		std::move(changes) | rpl::on_next([=] {
+			update();
+		}, _iconPainterLifetime);
+	}
 	update();
 }
 

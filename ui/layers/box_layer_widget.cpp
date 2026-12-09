@@ -139,7 +139,7 @@ QRect BoxLayerWidget::loadingRect() const {
 }
 
 void BoxLayerWidget::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	Painter p(this);
 
 	const auto clip = e->rect();
 	const auto paintTopRounded = !(_customCornersFilling & RectPart::FullTop)
@@ -174,17 +174,12 @@ void BoxLayerWidget::paintEvent(QPaintEvent *e) {
 	}
 }
 
-void BoxLayerWidget::paintAdditionalTitle(QPainter &p) {
+void BoxLayerWidget::paintAdditionalTitle(Painter &p) {
 	p.setFont(st::boxTitleAdditionalFont);
 	p.setPen(st().titleAdditionalFg);
-	Ui::DrawTextLeft(
-		p,
-		_titleLeft
-			+ (_title ? _title->width() : 0)
-			+ st::boxTitleAdditionalSkip,
-		_titleTop
-			+ st::boxTitleFont->ascent
-			- st::boxTitleAdditionalFont->ascent,
+	p.drawTextLeft(
+		_titleLeft + (_title ? _title->width() : 0) + st::boxTitleAdditionalSkip,
+		_titleTop + st::boxTitleFont->ascent - st::boxTitleAdditionalFont->ascent,
 		width(),
 		_additionalTitle.current());
 }
@@ -360,11 +355,15 @@ void BoxLayerWidget::setCustomCornersFilling(RectParts corners) {
 }
 
 void BoxLayerWidget::clearButtons() {
+	clearBottomButtons();
+	base::take(_topButtons);
+}
+
+void BoxLayerWidget::clearBottomButtons() {
 	for (auto &button : base::take(_buttons)) {
 		button.destroy();
 	}
 	_leftButton.destroy();
-	base::take(_topButtons);
 }
 
 void BoxLayerWidget::addButton(object_ptr<AbstractButton> button) {

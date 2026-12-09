@@ -66,7 +66,7 @@ private:
 };
 
 struct PaintFrameResult {
-	std::optional<QRect> paintedRect;
+	bool painted = false;
 	crl::time next = 0;
 	crl::time duration = 0;
 };
@@ -234,7 +234,7 @@ public:
 	Instance &operator=(const Instance&) = delete;
 
 	[[nodiscard]] QString entityData() const;
-	[[nodiscard]] QRect paint(QPainter &p, const Context &context);
+	void paint(QPainter &p, const Context &context);
 	[[nodiscard]] bool ready();
 	[[nodiscard]] bool readyInDefaultState();
 	[[nodiscard]] bool hasImagePreview() const;
@@ -268,10 +268,6 @@ public:
 	int width() override;
 	QString entityData() override;
 	void paint(QPainter &p, const Context &context) override;
-	void paintWithRepaint(
-		QPainter &p,
-		const Context &context,
-		const Fn<bool(QRect)> &repaint) override;
 	void unload() override;
 	bool ready() override;
 	bool readyInDefaultState() override;
@@ -279,14 +275,8 @@ public:
 	void repaint();
 
 private:
-	struct AreaRepaint {
-		QRect rect;
-		Fn<bool(QRect)> request;
-	};
-
 	const not_null<Instance*> _instance;
 	Fn<void()> _repaint;
-	std::unique_ptr<AreaRepaint> _areaRepaint;
 	const int _width = 0;
 	bool _using = false;
 

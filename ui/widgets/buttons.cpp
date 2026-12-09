@@ -73,7 +73,7 @@ LinkButton::LinkButton(
 }
 
 void LinkButton::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	Painter p(this);
 
 	const auto &font = (isOver() ? _st.overFont : _st.font);
 	const auto pen = _textFgOverride.has_value()
@@ -476,7 +476,7 @@ int RoundButton::contentWidth() const {
 }
 
 void RoundButton::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	Painter p(this);
 
 	auto innerWidth = contentWidth();
 	auto rounded = rect().marginsRemoved(_st.padding);
@@ -630,6 +630,12 @@ void IconButton::setIconOverride(const style::icon *iconOverride, const style::i
 	update();
 }
 
+void IconButton::setIconPainter(
+		Fn<bool(QPainter &, QRect, QColor)> painter) {
+	_iconPainter = std::move(painter);
+	update();
+}
+
 void IconButton::setIconColorOverride(std::optional<QColor> colorOverride) {
 	_iconColorOverride = colorOverride;
 	update();
@@ -646,7 +652,7 @@ float64 IconButton::iconOverOpacity() const {
 }
 
 void IconButton::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	Painter p(this);
 
 	paintRipple(p, _st.rippleAreaPosition, _rippleColorOverride ? &(*_rippleColorOverride)->c : nullptr);
 
@@ -674,6 +680,11 @@ void IconButton::paintEvent(QPaintEvent *e) {
 	}
 	if (position.y() < 0) {
 		position.setY((height() - icon->height()) / 2);
+	}
+	const auto rect = style::rtlrect(QRect(position, icon->size()), width());
+	const auto color = _iconColorOverride.value_or(QColor());
+	if (_iconPainter && _iconPainter(p, rect, color)) {
+		return;
 	}
 	if (_iconColorOverride) {
 		icon->paint(p, position, width(), *_iconColorOverride);
@@ -990,7 +1001,7 @@ int SettingsButton::fullTextWidth() const {
 }
 
 void SettingsButton::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	Painter p(this);
 
 	const auto paintOver = (isOver() || isDown()) && !isDisabled();
 	paintBg(p, e->rect(), paintOver);
@@ -1005,14 +1016,23 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 	}
 }
 
-void SettingsButton::paintBg(
-		QPainter &p,
-		const QRect &rect,
-		bool over) const {
+void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
+	if (MaterialDesign()) {
+		p.fillRect(rect, _st.textBg);
+		if (over) {
+			auto hq = PainterHighQualityEnabler(p);
+			const auto pill = QRectF(this->rect()).adjusted(8., 2., -8., -2.);
+			const auto radius = std::min(12., pill.height() / 2.);
+			p.setPen(Qt::NoPen);
+			p.setBrush(_st.textBgOver);
+			p.drawRoundedRect(pill, radius, radius);
+		}
+		return;
+	}
 	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);
 }
 
-void SettingsButton::paintText(QPainter &p, bool over, int outerw) const {
+void SettingsButton::paintText(Painter &p, bool over, int outerw) const {
 	const auto available = textAvailableWidth(outerw);
 	if (available <= 0) {
 		return;
@@ -1038,7 +1058,7 @@ int SettingsButton::textAvailableWidth(int outerw) const {
 		- (_toggle ? (_st.toggleSkip + _toggle->getSize().width()) : 0);
 }
 
-void SettingsButton::paintToggle(QPainter &p, int outerw) const {
+void SettingsButton::paintToggle(Painter &p, int outerw) const {
 	if (_toggle) {
 		auto rect = toggleRect();
 		_toggle->paint(p, rect.left(), rect.top(), outerw);

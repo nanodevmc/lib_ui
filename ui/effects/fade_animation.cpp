@@ -101,7 +101,7 @@ QPixmap FadeAnimation::grabContent() {
 		result.setDevicePixelRatio(pixelRatio);
 		result.fill(Qt::transparent);
 		{
-			auto p = QPainter(&result);
+			Painter p(&result);
 			p.drawPixmap((kWideScale - 1) / 2 * _size.width(), (kWideScale - 1) / 2 * _size.height(), widgetContent);
 		}
 		return PixmapFromImage(std::move(result));

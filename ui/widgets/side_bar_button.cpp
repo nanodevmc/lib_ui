@@ -7,6 +7,7 @@
 #include "ui/widgets/side_bar_button.h"
 
 #include "ui/effects/ripple_animation.h"
+#include "ui/widgets/checkbox.h"
 #include "ui/painter.h"
 #include "styles/style_widgets.h"
 
@@ -171,11 +172,22 @@ int SideBarButton::resizeGetHeight(int newWidth) {
 }
 
 void SideBarButton::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	auto p = Painter(this);
 	const auto clip = e->rect();
 
 	const auto &bg = _active ? _st.textBgActive : _st.textBg;
-	p.fillRect(clip, bg);
+	if (MaterialDesign() && width() > 24 && height() > 24) {
+		p.fillRect(clip, _st.textBg);
+		if (_active) {
+			auto hq = PainterHighQualityEnabler(p);
+			const auto pillRect = QRectF(rect()).adjusted(6.0, 3.0, -6.0, -3.0);
+			p.setPen(QPen(QColor(255, 255, 255, 22), 1.0));
+			p.setBrush(_st.textBgActive);
+			p.drawRoundedRect(pillRect, 14.0, 14.0);
+		}
+	} else {
+		p.fillRect(clip, bg);
+	}
 
 	RippleButton::paintRipple(p, 0, 0);
 

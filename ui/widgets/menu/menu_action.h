@@ -10,7 +10,11 @@
 #include "ui/widgets/menu/menu_item_base.h"
 #include "styles/style_widgets.h"
 
-class QPainter;
+#include <QtGui/QColor>
+#include <QtGui/QPainter>
+#include <QtCore/QRect>
+
+class Painter;
 
 namespace Ui::Menu {
 
@@ -44,6 +48,9 @@ public:
 	void setIcon(
 		const style::icon *icon,
 		const style::icon *iconOver = nullptr);
+	void setIconPainter(
+		Fn<bool(QPainter &, QRect, QColor)> painter,
+		rpl::producer<> changes = {});
 
 	void setMarkedText(
 		TextWithEntities text,
@@ -59,12 +66,12 @@ protected:
 	int contentHeight() const override;
 
 	void paintBackground(QPainter &p, bool selected);
-	void paintText(QPainter &p);
+	void paintText(Painter &p);
 
 private:
 	void updateTextWidth();
 	void changeEvent(QEvent *e) override;
-	void paint(QPainter &p);
+	void paint(Painter &p);
 
 	std::shared_ptr<Fn<void()>> _queuedCallback;
 	Text::String _text;
@@ -72,6 +79,8 @@ private:
 	const style::Menu &_st;
 	const style::icon *_icon;
 	const style::icon *_iconOver;
+	Fn<bool(QPainter &, QRect, QColor)> _iconPainter;
+	rpl::lifetime _iconPainterLifetime;
 //	std::unique_ptr<ToggleView> _toggle;
 	int _textWidth = 0;
 	const int _height;

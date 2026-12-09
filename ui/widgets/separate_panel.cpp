@@ -234,7 +234,7 @@ SeparatePanel::FullScreenButton::FullScreenButton(
 }
 
 void SeparatePanel::FullScreenButton::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	Painter p(this);
 
 	auto hq = PainterHighQualityEnabler(p);
 	p.setBrush(st::radialBg);

@@ -6,7 +6,7 @@
 //
 #include "ui/paint/blobs.h"
 
-#include <QtGui/QPainter>
+#include "ui/painter.h"
 
 namespace Ui::Paint {
 

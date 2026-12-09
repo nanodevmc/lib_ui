@@ -10,7 +10,7 @@
 
 #include <QtGui/QOpenGLFunctions>
 
-class QPainter;
+class Painter;
 class QOpenGLWidget;
 
 namespace Ui {
@@ -43,13 +43,12 @@ public:
 	}
 
 	virtual void paintFallback(
-		QPainter &p,
+		Painter &p,
 		const QRegion &clip,
 		Backend backend) {
 	}
 
 	virtual ~Renderer() = default;
-
 };
 
 struct ChosenRenderer {

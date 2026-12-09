@@ -12,8 +12,14 @@
 #include "styles/style_widgets.h"
 
 class QPainter;
+class Painter;
 
 namespace Ui {
+
+void SetMaterialSwitches(bool enabled);
+[[nodiscard]] bool MaterialSwitches();
+void SetMaterialDesign(bool enabled);
+[[nodiscard]] bool MaterialDesign();
 
 class AbstractCheckView {
 public:

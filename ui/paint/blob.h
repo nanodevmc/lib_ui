@@ -6,7 +6,7 @@
 //
 #pragma once
 
-class QPainter;
+class Painter;
 
 namespace Ui::Paint {
 

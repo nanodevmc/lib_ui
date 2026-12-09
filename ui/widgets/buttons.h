@@ -15,7 +15,7 @@
 #include <cstddef>
 #include <memory>
 
-class QPainter;
+class Painter;
 
 namespace st {
 extern const style::SettingsButton &defaultSettingsButton;
@@ -230,6 +230,7 @@ public:
 
 	// Pass nullptr to restore the default icon.
 	void setIconOverride(const style::icon *iconOverride, const style::icon *iconOverOverride = nullptr);
+	void setIconPainter(Fn<bool(QPainter &, QRect, QColor)> painter);
 	void setIconColorOverride(std::optional<QColor> colorOverride);
 	void setRippleColorOverride(const style::color *colorOverride);
 
@@ -247,6 +248,7 @@ private:
 	const style::IconButton &_st;
 	const style::icon *_iconOverride = nullptr;
 	const style::icon *_iconOverrideOver = nullptr;
+	Fn<bool(QPainter &, QRect, QColor)> _iconPainter;
 	const style::color *_rippleColorOverride = nullptr;
 	std::optional<QColor> _iconColorOverride;
 
@@ -350,9 +352,9 @@ protected:
 
 	void paintEvent(QPaintEvent *e) override;
 
-	void paintBg(QPainter &p, const QRect &rect, bool over) const;
-	void paintText(QPainter &p, bool over, int outerw) const;
-	void paintToggle(QPainter &p, int outerw) const;
+	void paintBg(Painter &p, const QRect &rect, bool over) const;
+	void paintText(Painter &p, bool over, int outerw) const;
+	void paintToggle(Painter &p, int outerw) const;
 
 	[[nodiscard]] QRect maybeToggleRect() const;
 

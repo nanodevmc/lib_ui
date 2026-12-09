@@ -244,7 +244,7 @@ void LabelWithNumbers::finishAnimating() {
 }
 
 void LabelWithNumbers::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	Painter p(this);
 
 	const auto beforeWidth = _beforeWidthAnimation.value(_beforeWidth);
 
@@ -255,7 +255,7 @@ void LabelWithNumbers::paintEvent(QPaintEvent *e) {
 	const auto outerWidth = width();
 
 	p.setClipRect(0, 0, left + beforeWidth, height());
-	Ui::DrawTextLeft(p, left, _textTop, outerWidth, _before, _beforeWidth);
+	p.drawTextLeft(left, _textTop, outerWidth, _before, _beforeWidth);
 	left += beforeWidth;
 	p.setClipping(false);
 
@@ -267,7 +267,7 @@ void LabelWithNumbers::paintEvent(QPaintEvent *e) {
 		? _st.style.font->elided(_after, availableWidth)
 		: _after;
 	const auto textWidth = (availableWidth < _afterWidth) ? -1 : _afterWidth;
-	Ui::DrawTextLeft(p, left, _textTop, outerWidth, text, textWidth);
+	p.drawTextLeft(left, _textTop, outerWidth, text, textWidth);
 }
 
 } // namespace Ui
