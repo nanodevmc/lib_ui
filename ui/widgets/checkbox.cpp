@@ -15,12 +15,14 @@
 
 #include <QtGui/QtEvents>
 #include <QtCore/QtMath>
+#include <QtWidgets/QApplication>
 
 namespace Ui {
 namespace {
 
 bool MaterialSwitchesEnabled = false;
 bool MaterialDesignEnabled = true;
+bool MaterialExpressiveCardsEnabled = false;
 
 } // namespace
 
@@ -38,6 +40,22 @@ void SetMaterialDesign(bool enabled) {
 
 bool MaterialDesign() {
 	return MaterialDesignEnabled;
+}
+
+void SetMaterialExpressiveCards(bool enabled) {
+	if (MaterialExpressiveCardsEnabled == enabled) {
+		return;
+	}
+	MaterialExpressiveCardsEnabled = enabled;
+	for (const auto widget : QApplication::allWidgets()) {
+		if (widget->isVisible()) {
+			widget->update();
+		}
+	}
+}
+
+bool MaterialExpressiveCards() {
+	return MaterialExpressiveCardsEnabled;
 }
 
 AbstractCheckView::AbstractCheckView(int duration, bool checked, Fn<void()> updateCallback)

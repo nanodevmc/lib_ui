@@ -1018,6 +1018,16 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 
 void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
 	if (MaterialDesign()) {
+		const auto expressive = MaterialExpressiveCards();
+		if (expressive) {
+			auto hq = PainterHighQualityEnabler(p);
+			const auto card = QRectF(this->rect()).adjusted(6., 1., -6., -1.);
+			const auto radius = std::min(16., card.height() / 2.);
+			p.setPen(Qt::NoPen);
+			p.setBrush(over ? _st.textBgOver : _st.textBg);
+			p.drawRoundedRect(card, radius, radius);
+			return;
+		}
 		p.fillRect(rect, _st.textBg);
 		if (over) {
 			auto hq = PainterHighQualityEnabler(p);

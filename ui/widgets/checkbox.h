@@ -20,6 +20,8 @@ void SetMaterialSwitches(bool enabled);
 [[nodiscard]] bool MaterialSwitches();
 void SetMaterialDesign(bool enabled);
 [[nodiscard]] bool MaterialDesign();
+void SetMaterialExpressiveCards(bool enabled);
+[[nodiscard]] bool MaterialExpressiveCards();
 
 class AbstractCheckView {
 public:
