@@ -31,9 +31,10 @@ public:
 		setFocusPolicy(Qt::NoFocus);
 	}
 
-	void setPressed(bool pressed) {
-		if (_pressed != pressed) {
+	void setState(bool pressed, bool focused) {
+		if (_pressed != pressed || _focused != focused) {
 			_pressed = pressed;
+			_focused = focused;
 			update();
 		}
 	}
@@ -48,11 +49,13 @@ protected:
 			_pressed,
 			(width() == height())
 				? height() / 2
-				: std::min(height() / 2, style::ConvertScale(8)));
+				: std::min(height() / 2, style::ConvertScale(8)),
+			_focused);
 	}
 
 private:
 	bool _pressed = false;
+	bool _focused = false;
 };
 
 } // namespace
@@ -62,12 +65,13 @@ void PaintMaterialStateLayer(
 		const QRect &rect,
 		bool over,
 		bool down,
-		int radius) {
-	if (!MaterialDesign() || (!over && !down) || rect.isEmpty()) {
+		int radius,
+		bool focused) {
+	if (!MaterialDesign() || (!over && !down && !focused) || rect.isEmpty()) {
 		return;
 	}
 	auto color = QApplication::palette().color(QPalette::Highlight);
-	color.setAlphaF(down ? 0.12 : 0.08);
+	color.setAlphaF((down || focused) ? 0.12 : 0.08);
 	p.save();
 	p.setRenderHint(QPainter::Antialiasing);
 	p.setPen(Qt::NoPen);
@@ -97,7 +101,7 @@ void AbstractButton::updateMaterialStateLayer() {
 	if (usesCustomMaterialStateLayer()) {
 		return;
 	}
-	const auto active = !isDisabled() && (isOver() || isDown());
+	const auto active = !isDisabled() && (isOver() || isDown() || hasFocus());
 	if (!active) {
 		if (_materialStateLayer) {
 			_materialStateLayer->hide();
@@ -108,9 +112,23 @@ void AbstractButton::updateMaterialStateLayer() {
 		_materialStateLayer = new MaterialStateLayer(this);
 		_materialStateLayer->setGeometry(rect());
 	}
-	static_cast<MaterialStateLayer*>(_materialStateLayer)->setPressed(isDown());
+	static_cast<MaterialStateLayer*>(_materialStateLayer)->setState(
+		isDown(),
+		hasFocus());
 	_materialStateLayer->raise();
 	_materialStateLayer->show();
+}
+
+void AbstractButton::focusInEvent(QFocusEvent *e) {
+	RpWidget::focusInEvent(e);
+	updateMaterialStateLayer();
+	update();
+}
+
+void AbstractButton::focusOutEvent(QFocusEvent *e) {
+	RpWidget::focusOutEvent(e);
+	updateMaterialStateLayer();
+	update();
 }
 
 void AbstractButton::leaveEventHook(QEvent *e) {

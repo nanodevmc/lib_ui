@@ -76,13 +76,13 @@ LinkButton::LinkButton(
 
 void LinkButton::paintEvent(QPaintEvent *e) {
 	Painter p(this);
-	if (MaterialDesign() && !isDisabled() && (isOver() || isDown())) {
-		auto color = QApplication::palette().color(QPalette::Highlight);
-		color.setAlphaF(isDown() ? 0.12 : 0.08);
-		p.setPen(Qt::NoPen);
-		p.setBrush(color);
-		p.drawRoundedRect(rect(), height() / 2., height() / 2.);
-	}
+	PaintMaterialStateLayer(
+		p,
+		rect(),
+		!isDisabled() && isOver(),
+		!isDisabled() && isDown(),
+		height() / 2,
+		!isDisabled() && hasFocus());
 
 	const auto &font = (isOver() ? _st.overFont : _st.font);
 	const auto pen = _textFgOverride.has_value()
@@ -183,7 +183,9 @@ void RippleButton::paintRipple(
 }
 
 void RippleButton::paintRipple(QPainter &p, int x, int y, const QColor *colorOverride) {
-	if (MaterialDesign() && !isDisabled() && (isOver() || isDown())) {
+	if (MaterialDesign()
+		&& !isDisabled()
+		&& (isOver() || isDown() || hasFocus())) {
 		if (_materialStateWidgetSize != size()) {
 			const auto mask = prepareRippleMask();
 			_materialStateMask = QRegion(QBitmap::fromImage(mask));
@@ -192,7 +194,7 @@ void RippleButton::paintRipple(QPainter &p, int x, int y, const QColor *colorOve
 		}
 		if (!_materialStateMask.isEmpty()) {
 			auto color = QApplication::palette().color(QPalette::Highlight);
-			color.setAlphaF(isDown() ? 0.12 : 0.08);
+			color.setAlphaF((isDown() || hasFocus()) ? 0.12 : 0.08);
 			p.save();
 			p.translate(x, y);
 			p.setClipRegion(_materialStateMask, Qt::IntersectClip);

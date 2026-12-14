@@ -19,7 +19,8 @@ void PaintMaterialStateLayer(
 	const QRect &rect,
 	bool over,
 	bool down,
-	int radius);
+	int radius,
+	bool focused = false);
 
 class AbstractButton : public RpWidget {
 public:
@@ -102,6 +103,8 @@ protected:
 		return false;
 	}
 	void resizeEvent(QResizeEvent *e) override;
+	void focusInEvent(QFocusEvent *e) override;
+	void focusOutEvent(QFocusEvent *e) override;
 	void enterEventHook(QEnterEvent *e) override;
 	void leaveEventHook(QEvent *e) override;
 	void mousePressEvent(QMouseEvent *e) override;
