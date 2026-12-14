@@ -75,7 +75,7 @@ LinkButton::LinkButton(
 }
 
 void LinkButton::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	QPainter p(this);
 	PaintMaterialStateLayer(
 		p,
 		rect(),
