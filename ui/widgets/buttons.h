@@ -45,6 +45,9 @@ public:
 
 protected:
 	void paintEvent(QPaintEvent *e) override;
+	bool usesCustomMaterialStateLayer() const override {
+		return true;
+	}
 
 	void onStateChanged(State was, StateChangeSource source) override;
 
@@ -92,6 +95,9 @@ public:
 	~RippleButton();
 
 protected:
+	bool usesCustomMaterialStateLayer() const override {
+		return true;
+	}
 	void onStateChanged(State was, StateChangeSource source) override;
 
 	virtual QImage prepareRippleMask() const;

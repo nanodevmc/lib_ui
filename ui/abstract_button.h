@@ -89,6 +89,10 @@ public:
 	void accessibilityDoAction(const QString &name) override;
 
 protected:
+	virtual bool usesCustomMaterialStateLayer() const {
+		return false;
+	}
+	void resizeEvent(QResizeEvent *e) override;
 	void enterEventHook(QEnterEvent *e) override;
 	void leaveEventHook(QEvent *e) override;
 	void mousePressEvent(QMouseEvent *e) override;
@@ -127,11 +131,13 @@ protected:
 	}
 
 private:
+	void updateMaterialStateLayer();
 	void updateCursor();
 	void checkIfOver(QPoint localPos);
 	[[nodiscard]] bool isSubmitEvent(not_null<QKeyEvent*> e) const;
 
 	State _state = StateFlag::None;
+	QWidget *_materialStateLayer = nullptr;
 
 	Qt::KeyboardModifiers _modifiers;
 	bool _enablePointerCursor : 1 = true;

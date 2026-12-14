@@ -8,13 +8,59 @@
 
 #include "ui/ui_utility.h"
 #include "ui/integration.h"
+#include "ui/widgets/checkbox.h"
 
 #include <QtGui/QtEvents>
+#include <QtGui/QPainter>
+#include <QtWidgets/QApplication>
+
+#include <algorithm>
 
 #include <rpl/filter.h>
 #include <rpl/mappers.h>
 
 namespace Ui {
+namespace {
+
+class MaterialStateLayer final : public QWidget {
+public:
+	explicit MaterialStateLayer(QWidget *parent) : QWidget(parent) {
+		setAttribute(Qt::WA_TransparentForMouseEvents);
+		setAttribute(Qt::WA_NoSystemBackground);
+		setAttribute(Qt::WA_TranslucentBackground);
+		setFocusPolicy(Qt::NoFocus);
+	}
+
+	void setPressed(bool pressed) {
+		if (_pressed != pressed) {
+			_pressed = pressed;
+			update();
+		}
+	}
+
+protected:
+	void paintEvent(QPaintEvent*) override {
+		if (!MaterialDesign()) {
+			return;
+		}
+		auto color = QApplication::palette().color(QPalette::Highlight);
+		color.setAlphaF(_pressed ? 0.12 : 0.08);
+		auto p = QPainter(this);
+		p.setPen(Qt::NoPen);
+		p.setBrush(color);
+		if (width() == height()) {
+			p.drawEllipse(rect());
+		} else {
+			const auto radius = std::min(height() / 2., 8.);
+			p.drawRoundedRect(rect(), radius, radius);
+		}
+	}
+
+private:
+	bool _pressed = false;
+};
+
+} // namespace
 
 AbstractButton::AbstractButton(QWidget *parent) : RpWidget(parent) {
 	setMouseTracking(true);
@@ -23,6 +69,33 @@ AbstractButton::AbstractButton(QWidget *parent) : RpWidget(parent) {
 	shownValue()
 		| rpl::filter(_1 == false)
 		| rpl::on_next([this] { clearState(); }, lifetime());
+}
+
+void AbstractButton::resizeEvent(QResizeEvent *e) {
+	RpWidget::resizeEvent(e);
+	if (_materialStateLayer) {
+		_materialStateLayer->setGeometry(rect());
+	}
+}
+
+void AbstractButton::updateMaterialStateLayer() {
+	if (usesCustomMaterialStateLayer()) {
+		return;
+	}
+	const auto active = !isDisabled() && (isOver() || isDown());
+	if (!active) {
+		if (_materialStateLayer) {
+			_materialStateLayer->hide();
+		}
+		return;
+	}
+	if (!_materialStateLayer) {
+		_materialStateLayer = new MaterialStateLayer(this);
+		_materialStateLayer->setGeometry(rect());
+	}
+	static_cast<MaterialStateLayer*>(_materialStateLayer)->setPressed(isDown());
+	_materialStateLayer->raise();
+	_materialStateLayer->show();
 }
 
 void AbstractButton::leaveEventHook(QEvent *e) {
@@ -158,6 +231,7 @@ void AbstractButton::setOver(bool over, StateChangeSource source) {
 		Integration::Instance().unregisterLeaveSubscription(this);
 	}
 	onStateChanged(was, source);
+	updateMaterialStateLayer();
 	updateCursor();
 	update();
 }
@@ -176,11 +250,15 @@ bool AbstractButton::setDown(
 		const auto weak = base::make_weak(this);
 		onStateChanged(was, source);
 		if (weak) {
+			updateMaterialStateLayer();
 			accessibilityStateChanged({ .pressed = true });
 		}
 		if (_triggerOnPress && button != Qt::LeftButton) {
 			_state &= ~State(StateFlag::Down);
 			clicked(modifiers, button);
+			if (weak) {
+				updateMaterialStateLayer();
+			}
 		}
 		return true;
 	} else if (!down && (_state & StateFlag::Down)) {
@@ -190,6 +268,7 @@ bool AbstractButton::setDown(
 		const auto weak = base::make_weak(this);
 		onStateChanged(was, source);
 		if (weak) {
+			updateMaterialStateLayer();
 			accessibilityStateChanged({ .pressed = true });
 			if (was & StateFlag::Over) {
 				clicked(modifiers, button);
@@ -214,9 +293,11 @@ void AbstractButton::setDisabled(bool disabled) {
 	auto was = _state;
 	if (disabled && !(_state & StateFlag::Disabled)) {
 		_state |= StateFlag::Disabled;
+		updateMaterialStateLayer();
 		onStateChanged(was, StateChangeSource::ByUser);
 	} else if (!disabled && (_state & StateFlag::Disabled)) {
 		_state &= ~State(StateFlag::Disabled);
+		updateMaterialStateLayer();
 		onStateChanged(was, StateChangeSource::ByUser);
 	}
 }
@@ -224,6 +305,7 @@ void AbstractButton::setDisabled(bool disabled) {
 void AbstractButton::clearState() {
 	auto was = _state;
 	_state = StateFlag::None;
+	updateMaterialStateLayer();
 	onStateChanged(was, StateChangeSource::ByUser);
 }
 
