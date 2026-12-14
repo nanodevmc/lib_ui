@@ -35,7 +35,15 @@ bool MaterialSwitches() {
 }
 
 void SetMaterialDesign(bool enabled) {
+	if (MaterialDesignEnabled == enabled) {
+		return;
+	}
 	MaterialDesignEnabled = enabled;
+	for (const auto widget : QApplication::allWidgets()) {
+		if (widget->isVisible()) {
+			widget->update();
+		}
+	}
 }
 
 bool MaterialDesign() {

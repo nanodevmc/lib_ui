@@ -12,6 +12,8 @@
 #include "ui/text/text.h"
 #include "styles/style_widgets.h"
 
+#include <QtGui/QRegion>
+
 #include <cstddef>
 #include <memory>
 
@@ -100,6 +102,9 @@ private:
 
 	const style::RippleAnimation &_st;
 	std::unique_ptr<RippleAnimation> _ripple;
+	QRegion _materialStateMask;
+	QSize _materialStateMaskSize;
+	QSize _materialStateWidgetSize;
 	bool _forceRippled = false;
 	rpl::lifetime _forceRippledSubscription;
 

@@ -18,6 +18,8 @@
 #include "ui/round_rect.h"
 
 #include <QtGui/QtEvents>
+#include <QtGui/QBitmap>
+#include <QtWidgets/QApplication>
 
 namespace Ui {
 namespace {
@@ -74,6 +76,13 @@ LinkButton::LinkButton(
 
 void LinkButton::paintEvent(QPaintEvent *e) {
 	Painter p(this);
+	if (MaterialDesign() && !isDisabled() && (isOver() || isDown())) {
+		auto color = QApplication::palette().color(QPalette::Highlight);
+		color.setAlphaF(isDown() ? 0.12 : 0.08);
+		p.setPen(Qt::NoPen);
+		p.setBrush(color);
+		p.drawRoundedRect(rect(), height() / 2., height() / 2.);
+	}
 
 	const auto &font = (isOver() ? _st.overFont : _st.font);
 	const auto pen = _textFgOverride.has_value()
@@ -174,6 +183,23 @@ void RippleButton::paintRipple(
 }
 
 void RippleButton::paintRipple(QPainter &p, int x, int y, const QColor *colorOverride) {
+	if (MaterialDesign() && !isDisabled() && (isOver() || isDown())) {
+		if (_materialStateWidgetSize != size()) {
+			const auto mask = prepareRippleMask();
+			_materialStateMask = QRegion(QBitmap::fromImage(mask));
+			_materialStateMaskSize = mask.size();
+			_materialStateWidgetSize = size();
+		}
+		if (!_materialStateMask.isEmpty()) {
+			auto color = QApplication::palette().color(QPalette::Highlight);
+			color.setAlphaF(isDown() ? 0.12 : 0.08);
+			p.save();
+			p.translate(x, y);
+			p.setClipRegion(_materialStateMask, Qt::IntersectClip);
+			p.fillRect(QRect(QPoint(), _materialStateMaskSize), color);
+			p.restore();
+		}
+	}
 	if (_ripple) {
 		_ripple->paint(p, x, y, width(), colorOverride);
 		if (_ripple->empty()) {
