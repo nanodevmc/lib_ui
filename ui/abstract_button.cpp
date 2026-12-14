@@ -40,20 +40,15 @@ public:
 
 protected:
 	void paintEvent(QPaintEvent*) override {
-		if (!MaterialDesign()) {
-			return;
-		}
-		auto color = QApplication::palette().color(QPalette::Highlight);
-		color.setAlphaF(_pressed ? 0.12 : 0.08);
 		auto p = QPainter(this);
-		p.setPen(Qt::NoPen);
-		p.setBrush(color);
-		if (width() == height()) {
-			p.drawEllipse(rect());
-		} else {
-			const auto radius = std::min(height() / 2., 8.);
-			p.drawRoundedRect(rect(), radius, radius);
-		}
+		PaintMaterialStateLayer(
+			p,
+			rect(),
+			true,
+			_pressed,
+			(width() == height())
+				? height() / 2
+				: std::min(height() / 2, style::ConvertScale(8)));
 	}
 
 private:
@@ -61,6 +56,26 @@ private:
 };
 
 } // namespace
+
+void PaintMaterialStateLayer(
+		QPainter &p,
+		const QRect &rect,
+		bool over,
+		bool down,
+		int radius) {
+	if (!MaterialDesign() || (!over && !down) || rect.isEmpty()) {
+		return;
+	}
+	auto color = QApplication::palette().color(QPalette::Highlight);
+	color.setAlphaF(down ? 0.12 : 0.08);
+	p.save();
+	p.setRenderHint(QPainter::Antialiasing);
+	p.setPen(Qt::NoPen);
+	p.setBrush(color);
+	radius = std::clamp(radius, 0, rect.height() / 2);
+	p.drawRoundedRect(rect, radius, radius);
+	p.restore();
+}
 
 AbstractButton::AbstractButton(QWidget *parent) : RpWidget(parent) {
 	setMouseTracking(true);

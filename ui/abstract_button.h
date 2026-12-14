@@ -10,7 +10,16 @@
 #include "ui/rp_widget.h"
 #include "base/flags.h"
 
+class QPainter;
+
 namespace Ui {
+
+void PaintMaterialStateLayer(
+	QPainter &p,
+	const QRect &rect,
+	bool over,
+	bool down,
+	int radius);
 
 class AbstractButton : public RpWidget {
 public:
