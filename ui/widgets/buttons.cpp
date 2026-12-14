@@ -504,7 +504,7 @@ int RoundButton::contentWidth() const {
 }
 
 void RoundButton::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	auto innerWidth = contentWidth();
 	auto rounded = rect().marginsRemoved(_st.padding);
@@ -680,7 +680,7 @@ float64 IconButton::iconOverOpacity() const {
 }
 
 void IconButton::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	paintRipple(p, _st.rippleAreaPosition, _rippleColorOverride ? &(*_rippleColorOverride)->c : nullptr);
 
@@ -1029,7 +1029,7 @@ int SettingsButton::fullTextWidth() const {
 }
 
 void SettingsButton::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	const auto paintOver = (isOver() || isDown()) && !isDisabled();
 	paintBg(p, e->rect(), paintOver);
@@ -1070,7 +1070,7 @@ void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
 	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);
 }
 
-void SettingsButton::paintText(Painter &p, bool over, int outerw) const {
+void SettingsButton::paintText(QPainter &p, bool over, int outerw) const {
 	const auto available = textAvailableWidth(outerw);
 	if (available <= 0) {
 		return;
@@ -1096,7 +1096,7 @@ int SettingsButton::textAvailableWidth(int outerw) const {
 		- (_toggle ? (_st.toggleSkip + _toggle->getSize().width()) : 0);
 }
 
-void SettingsButton::paintToggle(Painter &p, int outerw) const {
+void SettingsButton::paintToggle(QPainter &p, int outerw) const {
 	if (_toggle) {
 		auto rect = toggleRect();
 		_toggle->paint(p, rect.left(), rect.top(), outerw);
