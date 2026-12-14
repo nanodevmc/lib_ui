@@ -1044,7 +1044,7 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 	}
 }
 
-void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
+void SettingsButton::paintBg(QPainter &p, const QRect &rect, bool over) const {
 	if (MaterialDesign()) {
 		const auto expressive = MaterialExpressiveCards();
 		if (expressive) {
