@@ -9,12 +9,22 @@
 #include "base/invoke_queued.h"
 #include "ui/effects/ripple_animation.h"
 #include "ui/painter.h"
+#include "ui/widgets/checkbox.h"
 
 #include <QAction>
+#include <QtGui/QPainterPath>
 #include <QtGui/QtEvents>
 
 namespace Ui::Menu {
 namespace {
+
+[[nodiscard]] QRectF MaterialItemRect(int width, int height, int padding) {
+	return QRectF(0, 0, width, height).adjusted(
+		padding / 2.,
+		padding / 4.,
+		-padding / 2.,
+		-padding / 4.);
+}
 
 [[nodiscard]] TextWithEntities ParseMenuItem(const QString &text) {
 	auto result = TextWithEntities();
@@ -110,6 +120,17 @@ void Action::paintEvent(QPaintEvent *e) {
 }
 
 void Action::paintBackground(QPainter &p, bool selected) {
+	if (MaterialDesign() && MaterialMenus()) {
+		p.fillRect(0, 0, width(), _height, _st.itemBg);
+		if (selected) {
+			auto hq = PainterHighQualityEnabler(p);
+			const auto item = MaterialItemRect(width(), _height, _st.itemPadding.top());
+			p.setPen(Qt::NoPen);
+			p.setBrush(_st.itemBgOver);
+			p.drawRoundedRect(item, item.height() / 2., item.height() / 2.);
+		}
+		return;
+	}
 	if (selected && _st.itemBgOver->c.alpha() < 255) {
 		p.fillRect(0, 0, width(), _height, _st.itemBg);
 	}
@@ -132,7 +153,17 @@ void Action::paint(QPainter &p) {
 	const auto selected = isSelected();
 	paintBackground(p, selected);
 	if (enabled) {
-		RippleButton::paintRipple(p, 0, 0);
+		if (MaterialDesign() && MaterialMenus()) {
+			const auto item = MaterialItemRect(width(), _height, _st.itemPadding.top());
+			auto clip = QPainterPath();
+			clip.addRoundedRect(item, item.height() / 2., item.height() / 2.);
+			p.save();
+			p.setClipPath(clip, Qt::IntersectClip);
+			RippleButton::paintRipple(p, 0, 0);
+			p.restore();
+		} else {
+			RippleButton::paintRipple(p, 0, 0);
+		}
 	}
 	if (const auto icon = (selected ? _iconOver : _icon)) {
 		const auto color = selected

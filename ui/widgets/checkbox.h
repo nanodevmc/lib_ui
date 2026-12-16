@@ -21,6 +21,11 @@ void SetMaterialDesign(bool enabled);
 [[nodiscard]] bool MaterialDesign();
 void SetMaterialExpressiveCards(bool enabled);
 [[nodiscard]] bool MaterialExpressiveCards();
+void SetMaterialSurfaces(bool settings, bool chats, bool profiles, bool menus);
+[[nodiscard]] bool MaterialSettings();
+[[nodiscard]] bool MaterialChatList();
+[[nodiscard]] bool MaterialProfiles();
+[[nodiscard]] bool MaterialMenus();
 
 class AbstractCheckView {
 public:

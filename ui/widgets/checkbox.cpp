@@ -23,6 +23,10 @@ namespace {
 bool MaterialSwitchesEnabled = false;
 bool MaterialDesignEnabled = true;
 bool MaterialExpressiveCardsEnabled = false;
+bool MaterialSettingsEnabled = true;
+bool MaterialChatListEnabled = true;
+bool MaterialProfilesEnabled = true;
+bool MaterialMenusEnabled = true;
 
 } // namespace
 
@@ -64,6 +68,40 @@ void SetMaterialExpressiveCards(bool enabled) {
 
 bool MaterialExpressiveCards() {
 	return MaterialExpressiveCardsEnabled;
+}
+
+void SetMaterialSurfaces(bool settings, bool chats, bool profiles, bool menus) {
+	if (MaterialSettingsEnabled == settings
+		&& MaterialChatListEnabled == chats
+		&& MaterialProfilesEnabled == profiles
+		&& MaterialMenusEnabled == menus) {
+		return;
+	}
+	MaterialSettingsEnabled = settings;
+	MaterialChatListEnabled = chats;
+	MaterialProfilesEnabled = profiles;
+	MaterialMenusEnabled = menus;
+	for (const auto widget : QApplication::allWidgets()) {
+		if (widget->isVisible()) {
+			widget->update();
+		}
+	}
+}
+
+bool MaterialSettings() {
+	return MaterialSettingsEnabled;
+}
+
+bool MaterialChatList() {
+	return MaterialChatListEnabled;
+}
+
+bool MaterialProfiles() {
+	return MaterialProfilesEnabled;
+}
+
+bool MaterialMenus() {
+	return MaterialMenusEnabled;
 }
 
 AbstractCheckView::AbstractCheckView(int duration, bool checked, Fn<void()> updateCallback)

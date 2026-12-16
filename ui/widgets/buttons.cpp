@@ -18,6 +18,7 @@
 #include "ui/round_rect.h"
 
 #include <QtGui/QtEvents>
+#include <QtGui/QLinearGradient>
 #include <QtGui/QBitmap>
 #include <QtWidgets/QApplication>
 
@@ -1045,25 +1046,32 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 }
 
 void SettingsButton::paintBg(QPainter &p, const QRect &rect, bool over) const {
-	if (MaterialDesign()) {
-		const auto expressive = MaterialExpressiveCards();
-		if (expressive) {
-			auto hq = PainterHighQualityEnabler(p);
-			const auto card = QRectF(this->rect()).adjusted(6., 1., -6., -1.);
-			const auto radius = std::min(16., card.height() / 2.);
-			p.setPen(Qt::NoPen);
-			p.setBrush(over ? _st.textBgOver : _st.textBg);
-			p.drawRoundedRect(card, radius, radius);
-			return;
+	if (MaterialDesign() && MaterialSettings() && MaterialExpressiveCards()) {
+		auto hq = PainterHighQualityEnabler(p);
+		const auto inset = _padding.top() / 2.;
+		const auto card = QRectF(this->rect()).adjusted(inset, 0., -inset, 0.);
+		const auto radius = _toggle ? card.height() / 2. : card.height() / 3.;
+		p.setPen(Qt::NoPen);
+		if (over) {
+			auto surface = QLinearGradient(card.topLeft(), card.bottomRight());
+			surface.setColorAt(0., _st.textBgOver->c);
+			surface.setColorAt(1., _st.textBg->c);
+			p.setBrush(surface);
+		} else {
+			p.setBrush(_st.textBg);
 		}
+		p.drawRoundedRect(card, radius, radius);
+		return;
+	}
+	if (MaterialDesign() && MaterialSettings()) {
 		p.fillRect(rect, _st.textBg);
 		if (over) {
 			auto hq = PainterHighQualityEnabler(p);
-			const auto pill = QRectF(this->rect()).adjusted(8., 2., -8., -2.);
-			const auto radius = std::min(12., pill.height() / 2.);
+			const auto inset = _padding.top() / 2.;
+			const auto card = QRectF(this->rect()).adjusted(inset, 0., -inset, 0.);
 			p.setPen(Qt::NoPen);
 			p.setBrush(_st.textBgOver);
-			p.drawRoundedRect(pill, radius, radius);
+			p.drawRoundedRect(card, card.height() / 2., card.height() / 2.);
 		}
 		return;
 	}
