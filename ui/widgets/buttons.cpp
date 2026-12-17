@@ -194,7 +194,7 @@ void RippleButton::paintRipple(QPainter &p, int x, int y, const QColor *colorOve
 			_materialStateWidgetSize = size();
 		}
 		if (!_materialStateMask.isEmpty()) {
-			auto color = QApplication::palette().color(QPalette::Highlight);
+			auto color = QApplication::palette().color(QPalette::WindowText);
 			color.setAlphaF((isDown() || hasFocus()) ? 0.12 : 0.08);
 			p.save();
 			p.translate(x, y);

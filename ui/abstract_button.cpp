@@ -70,7 +70,7 @@ void PaintMaterialStateLayer(
 	if (!MaterialDesign() || (!over && !down && !focused) || rect.isEmpty()) {
 		return;
 	}
-	auto color = QApplication::palette().color(QPalette::Highlight);
+	auto color = QApplication::palette().color(QPalette::WindowText);
 	color.setAlphaF((down || focused) ? 0.12 : 0.08);
 	p.save();
 	p.setRenderHint(QPainter::Antialiasing);
