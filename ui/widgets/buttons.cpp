@@ -17,6 +17,8 @@
 #include "ui/qt_object_factory.h"
 #include "ui/round_rect.h"
 
+#include "styles/style_basic.h"
+
 #include <QtGui/QtEvents>
 #include <QtGui/QLinearGradient>
 #include <QtGui/QBitmap>
@@ -215,7 +217,7 @@ void RippleButton::paintRipple(QPainter &p, int x, int y, const QColor *colorOve
 			_materialStateWidgetSize = size();
 		}
 		if (!_materialStateMask.isEmpty()) {
-			auto color = QApplication::palette().color(QPalette::WindowText);
+			auto color = st::windowFg->c;
 			color.setAlphaF(opacity);
 			p.save();
 			p.translate(x, y);

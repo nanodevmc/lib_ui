@@ -10,6 +10,8 @@
 #include "ui/integration.h"
 #include "ui/widgets/checkbox.h"
 
+#include "styles/style_basic.h"
+
 #include <QtGui/QtEvents>
 #include <QtGui/QPainter>
 #include <QtWidgets/QApplication>
@@ -92,7 +94,7 @@ void PaintMaterialStateLayer(
 	if (!MaterialDesign() || (!over && !down && !focused) || rect.isEmpty()) {
 		return;
 	}
-	auto color = QApplication::palette().color(QPalette::WindowText);
+	auto color = st::windowFg->c;
 	color.setAlphaF((down || focused) ? 0.12 : 0.08);
 	p.save();
 	p.setRenderHint(QPainter::Antialiasing);
