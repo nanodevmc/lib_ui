@@ -139,6 +139,8 @@ void RippleButton::clearState() {
 }
 
 void RippleButton::finishAnimating() {
+	_materialLayerAnimation.stop();
+	_materialLayerTarget = 0.;
 	if (_ripple) {
 		_ripple.reset();
 		update();
@@ -184,9 +186,28 @@ void RippleButton::paintRipple(
 }
 
 void RippleButton::paintRipple(QPainter &p, int x, int y, const QColor *colorOverride) {
-	if (MaterialDesign()
-		&& !isDisabled()
-		&& (isOver() || isDown() || hasFocus())) {
+	const auto target = (MaterialDesign() && !isDisabled())
+		? ((isDown() || hasFocus()) ? 0.12 : isOver() ? 0.08 : 0.)
+		: 0.;
+	if (!MaterialMotion() || !MaterialDesign()) {
+		_materialLayerAnimation.stop();
+	}
+	if (target != _materialLayerTarget) {
+		const auto from = _materialLayerAnimation.value(_materialLayerTarget);
+		_materialLayerTarget = target;
+		if (MaterialMotion() && !anim::Disabled() && MaterialDesign()) {
+			_materialLayerAnimation.start(
+				[=] { update(); },
+				from,
+				target,
+				crl::time(140),
+				anim::easeOutCubic);
+		} else {
+			_materialLayerAnimation.stop();
+		}
+	}
+	const auto opacity = _materialLayerAnimation.value(_materialLayerTarget);
+	if (MaterialDesign() && opacity > 0.) {
 		if (_materialStateWidgetSize != size()) {
 			const auto mask = prepareRippleMask();
 			_materialStateMask = QRegion(QBitmap::fromImage(mask));
@@ -195,7 +216,7 @@ void RippleButton::paintRipple(QPainter &p, int x, int y, const QColor *colorOve
 		}
 		if (!_materialStateMask.isEmpty()) {
 			auto color = QApplication::palette().color(QPalette::WindowText);
-			color.setAlphaF((isDown() || hasFocus()) ? 0.12 : 0.08);
+			color.setAlphaF(opacity);
 			p.save();
 			p.translate(x, y);
 			p.setClipRegion(_materialStateMask, Qt::IntersectClip);

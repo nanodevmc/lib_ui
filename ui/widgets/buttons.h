@@ -111,6 +111,8 @@ private:
 	QRegion _materialStateMask;
 	QSize _materialStateMaskSize;
 	QSize _materialStateWidgetSize;
+	Animations::Simple _materialLayerAnimation;
+	float64 _materialLayerTarget = 0.;
 	bool _forceRippled = false;
 	rpl::lifetime _forceRippledSubscription;
 

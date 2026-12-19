@@ -72,6 +72,7 @@ public:
 	virtual void finishAnimating();
 
 protected:
+	[[nodiscard]] float64 selectionProgress() const;
 	virtual void invokeHandler();
 	virtual void checkStateChanged() {
 	}
@@ -98,6 +99,7 @@ private:
 	int _index = -1;
 
 	rpl::variable<bool> _selected = false;
+	Animations::Simple _selectionAnimation;
 	rpl::event_stream<> _clicks;
 
 	rpl::variable<int> _minWidth = 0;

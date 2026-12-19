@@ -21,6 +21,8 @@ extern const style::PillTabs &defaultPillTabs;
 
 namespace Ui {
 
+class AbstractButton;
+
 class PillTabs final : public RpWidget {
 public:
 	PillTabs(
@@ -37,11 +39,13 @@ public:
 	[[nodiscard]] rpl::producer<int> activeIndexChanges() const;
 
 private:
+	bool eventFilter(QObject *watched, QEvent *event) override;
 	void setupButtons();
 	void paint();
 
 	const style::PillTabs &_st;
 	std::vector<QString> _labels;
+	std::vector<AbstractButton*> _buttons;
 	int _activeIndex = 0;
 	float64 _showProgress = 1.;
 	float64 _showOpacity = 1.;

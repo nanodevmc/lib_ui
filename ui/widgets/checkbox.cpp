@@ -17,11 +17,15 @@
 #include <QtCore/QtMath>
 #include <QtWidgets/QApplication>
 
+#include <algorithm>
+#include <cmath>
+
 namespace Ui {
 namespace {
 
 bool MaterialSwitchesEnabled = false;
 bool MaterialDesignEnabled = true;
+bool MaterialMotionEnabled = true;
 bool MaterialExpressiveCardsEnabled = false;
 bool MaterialSettingsEnabled = true;
 bool MaterialChatListEnabled = true;
@@ -52,6 +56,22 @@ void SetMaterialDesign(bool enabled) {
 
 bool MaterialDesign() {
 	return MaterialDesignEnabled;
+}
+
+void SetMaterialMotion(bool enabled) {
+	if (MaterialMotionEnabled == enabled) {
+		return;
+	}
+	MaterialMotionEnabled = enabled;
+	for (const auto widget : QApplication::allWidgets()) {
+		if (widget->isVisible()) {
+			widget->update();
+		}
+	}
+}
+
+bool MaterialMotion() {
+	return MaterialMotionEnabled;
 }
 
 void SetMaterialExpressiveCards(bool enabled) {
@@ -113,7 +133,8 @@ AbstractCheckView::AbstractCheckView(int duration, bool checked, Fn<void()> upda
 void AbstractCheckView::setChecked(bool checked, anim::type animated) {
 	const auto changed = (_checked != checked);
 	_checked = checked;
-	if (animated == anim::type::instant) {
+	if (animated == anim::type::instant
+		|| (MaterialSwitches() && !MaterialMotion())) {
 		finishAnimating();
 		if (_updateCallback) {
 			_updateCallback();
@@ -124,7 +145,11 @@ void AbstractCheckView::setChecked(bool checked, anim::type animated) {
 			_checked ? 0. : 1.,
 			_checked ? 1. : 0.,
 			_duration,
-			MaterialSwitches() ? anim::easeOutCubic : anim::linear);
+			MaterialSwitches() && MaterialMotion()
+				? (usesMaterialSpatialMotion()
+					? anim::materialSpatial
+					: anim::easeOutCubic)
+				: anim::linear);
 	}
 	checkedChangedHook(animated);
 	if (changed) {
@@ -175,7 +200,8 @@ void ToggleView::paint(QPainter &p, int left, int top, int outerWidth) {
 	top += _st->border;
 
 	PainterHighQualityEnabler hq(p);
-	auto toggled = currentAnimationValue();
+	const auto motion = currentAnimationValue();
+	const auto toggled = std::clamp(motion, 0., 1.);
 	const auto material = MaterialSwitches();
 	const auto diameter = material
 		? (_st->diameter - style::ConvertScale(2))
@@ -200,10 +226,12 @@ void ToggleView::paint(QPainter &p, int left, int top, int outerWidth) {
 	if (material) {
 		const auto padding = (1. - toggled)
 			* style::ConvertScaleExact(4.);
+		const auto stretch = std::abs(motion - toggled)
+			* style::ConvertScaleExact(8.);
 		fgRectF = fgRectF.marginsRemoved(QMarginsF(
+			(padding - stretch) / 2.,
 			padding / 2.,
-			padding / 2.,
-			padding / 2.,
+			(padding - stretch) / 2.,
 			padding / 2.));
 	}
 	auto pen = anim::pen(_st->untoggledFg, _st->toggledFg, toggled);

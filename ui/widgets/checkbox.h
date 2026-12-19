@@ -19,6 +19,8 @@ void SetMaterialSwitches(bool enabled);
 [[nodiscard]] bool MaterialSwitches();
 void SetMaterialDesign(bool enabled);
 [[nodiscard]] bool MaterialDesign();
+void SetMaterialMotion(bool enabled);
+[[nodiscard]] bool MaterialMotion();
 void SetMaterialExpressiveCards(bool enabled);
 [[nodiscard]] bool MaterialExpressiveCards();
 void SetMaterialSurfaces(bool settings, bool chats, bool profiles, bool menus);
@@ -57,6 +59,7 @@ public:
 	virtual ~AbstractCheckView() = default;
 
 private:
+	virtual bool usesMaterialSpatialMotion() const { return false; }
 	virtual void checkedChangedHook(anim::type animated) {
 	}
 
@@ -165,6 +168,7 @@ public:
 	void setLocked(bool locked);
 
 private:
+	bool usesMaterialSpatialMotion() const override { return true; }
 	void paintXV(QPainter &p, int left, int top, int outerWidth, float64 toggled, const QBrush &brush);
 	QSize rippleSize() const;
 

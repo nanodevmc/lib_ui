@@ -7,6 +7,8 @@
 #include "ui/widgets/menu/menu_multiline_action.h"
 
 #include "ui/widgets/labels.h"
+#include "ui/widgets/checkbox.h"
+#include "ui/painter.h"
 
 namespace Ui::Menu {
 
@@ -72,7 +74,24 @@ int MultilineAction::contentHeight() const {
 void MultilineAction::paintEvent(QPaintEvent *e) {
 	auto p = QPainter(this);
 	const auto selected = isSelected();
-	p.fillRect(rect(), selected ? _st.itemBgOver : _st.itemBg);
+	if (MaterialDesign() && MaterialMenus()) {
+		p.fillRect(rect(), _st.itemBg);
+		const auto progress = selectionProgress();
+		if (progress > 0.) {
+			auto hq = PainterHighQualityEnabler(p);
+			const auto padding = _st.itemPadding.top();
+			const auto item = QRectF(rect()).adjusted(
+				padding / 2., padding / 4., -padding / 2., -padding / 4.);
+			p.save();
+			p.setOpacity(p.opacity() * progress);
+			p.setPen(Qt::NoPen);
+			p.setBrush(_st.itemBgOver);
+			p.drawRoundedRect(item, item.height() / 2., item.height() / 2.);
+			p.restore();
+		}
+	} else {
+		p.fillRect(rect(), selected ? _st.itemBgOver : _st.itemBg);
+	}
 	RippleButton::paintRipple(p, 0, 0);
 	if (const auto icon = (selected ? _iconOver : _icon)) {
 		icon->paint(p, _st.itemIconPosition, width());

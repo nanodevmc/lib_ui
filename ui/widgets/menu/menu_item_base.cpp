@@ -7,6 +7,7 @@
 #include "ui/widgets/menu/menu_item_base.h"
 
 #include "ui/widgets/menu/menu.h"
+#include "ui/widgets/checkbox.h"
 
 #include <QtGui/QtEvents>
 
@@ -26,9 +27,21 @@ void ItemBase::setSelected(
 		return;
 	}
 	if (_selected.current() != selected) {
+		const auto from = selectionProgress();
 		setMouseTracking(!selected);
 		_lastTriggeredSource = source;
 		_selected = selected;
+		if (MaterialDesign() && MaterialMenus() && MaterialMotion()
+			&& !anim::Disabled()) {
+			_selectionAnimation.start(
+				[=] { update(); },
+				from,
+				selected ? 1. : 0.,
+				crl::time(150),
+				anim::easeOutCubic);
+		} else {
+			_selectionAnimation.stop();
+		}
 		update();
 		if (selected && focusPolicy() != Qt::NoFocus) {
 			setFocus();
@@ -40,6 +53,12 @@ void ItemBase::setSelected(
 
 bool ItemBase::isSelected() const {
 	return _selected.current();
+}
+
+float64 ItemBase::selectionProgress() const {
+	return (MaterialMotion() && MaterialDesign() && MaterialMenus())
+		? _selectionAnimation.value(isSelected() ? 1. : 0.)
+		: (isSelected() ? 1. : 0.);
 }
 
 rpl::producer<CallbackData> ItemBase::selects() {
@@ -122,6 +141,7 @@ bool ItemBase::preventClose() const {
 }
 
 void ItemBase::finishAnimating() {
+	_selectionAnimation.stop();
 	RippleButton::finishAnimating();
 }
 

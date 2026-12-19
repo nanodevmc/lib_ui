@@ -122,12 +122,16 @@ void Action::paintEvent(QPaintEvent *e) {
 void Action::paintBackground(QPainter &p, bool selected) {
 	if (MaterialDesign() && MaterialMenus()) {
 		p.fillRect(0, 0, width(), _height, _st.itemBg);
-		if (selected) {
+		const auto progress = selectionProgress();
+		if (progress > 0.) {
 			auto hq = PainterHighQualityEnabler(p);
 			const auto item = MaterialItemRect(width(), _height, _st.itemPadding.top());
+			p.save();
+			p.setOpacity(p.opacity() * progress);
 			p.setPen(Qt::NoPen);
 			p.setBrush(_st.itemBgOver);
 			p.drawRoundedRect(item, item.height() / 2., item.height() / 2.);
+			p.restore();
 		}
 		return;
 	}

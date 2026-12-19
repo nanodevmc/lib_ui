@@ -31,31 +31,53 @@ public:
 		setFocusPolicy(Qt::NoFocus);
 	}
 
-	void setState(bool pressed, bool focused) {
-		if (_pressed != pressed || _focused != focused) {
-			_pressed = pressed;
-			_focused = focused;
-			update();
+	void setState(bool active, bool pressed, bool focused) {
+		const auto target = active ? ((pressed || focused) ? 0.12 : 0.08) : 0.;
+		if (_target == target) {
+			return;
 		}
+		const auto from = _animation.value(_target);
+		_target = target;
+		if (MaterialMotion() && !anim::Disabled()) {
+			_animation.start([=] { update(); }, from, target,
+				crl::time(140), anim::easeOutCubic);
+			_animation.setFinishedCallback([=] {
+				if (!_target) {
+					hide();
+				}
+			});
+		} else {
+			_animation.stop();
+		}
+		update();
+	}
+
+	[[nodiscard]] bool shouldShow() const {
+		return _target > 0. || _animation.animating();
 	}
 
 protected:
 	void paintEvent(QPaintEvent*) override {
+		const auto opacity = MaterialMotion() ? _animation.value(_target) : _target;
+		if (opacity <= 0.) {
+			return;
+		}
 		auto p = QPainter(this);
+		p.setOpacity(opacity / 0.12);
 		PaintMaterialStateLayer(
 			p,
 			rect(),
 			true,
-			_pressed,
+			true,
 			(width() == height())
 				? height() / 2
 				: std::min(height() / 2, style::ConvertScale(8)),
-			_focused);
+			true);
 	}
 
 private:
-	bool _pressed = false;
-	bool _focused = false;
+	Animations::Simple _animation;
+	float64 _target = 0.;
 };
 
 } // namespace
@@ -102,21 +124,24 @@ void AbstractButton::updateMaterialStateLayer() {
 		return;
 	}
 	const auto active = !isDisabled() && (isOver() || isDown() || hasFocus());
-	if (!active) {
-		if (_materialStateLayer) {
-			_materialStateLayer->hide();
-		}
+	if (!active && !_materialStateLayer) {
 		return;
 	}
 	if (!_materialStateLayer) {
 		_materialStateLayer = new MaterialStateLayer(this);
 		_materialStateLayer->setGeometry(rect());
 	}
-	static_cast<MaterialStateLayer*>(_materialStateLayer)->setState(
+	const auto layer = static_cast<MaterialStateLayer*>(_materialStateLayer);
+	layer->setState(
+		active,
 		isDown(),
 		hasFocus());
-	_materialStateLayer->raise();
-	_materialStateLayer->show();
+	if (layer->shouldShow()) {
+		_materialStateLayer->raise();
+		_materialStateLayer->show();
+	} else {
+		_materialStateLayer->hide();
+	}
 }
 
 void AbstractButton::focusInEvent(QFocusEvent *e) {

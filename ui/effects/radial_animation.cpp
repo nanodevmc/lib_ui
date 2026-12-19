@@ -8,6 +8,7 @@
 
 #include "ui/arc_angles.h"
 #include "ui/painter.h"
+#include "ui/widgets/checkbox.h"
 #include "styles/style_widgets.h"
 
 namespace Ui {
@@ -94,6 +95,15 @@ void RadialAnimation::draw(
 
 	{
 		PainterHighQualityEnabler hq(p);
+		if (MaterialDesign() && MaterialExpressiveCards()) {
+			auto track = pen;
+			auto color = track.color();
+			color.setAlphaF(color.alphaF() * 0.18);
+			track.setColor(color);
+			p.setPen(track);
+			p.drawEllipse(inner);
+			p.setPen(pen);
+		}
 		p.drawArc(inner, state.arcFrom, state.arcLength);
 	}
 
