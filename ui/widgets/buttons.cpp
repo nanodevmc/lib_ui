@@ -79,14 +79,6 @@ LinkButton::LinkButton(
 
 void LinkButton::paintEvent(QPaintEvent *e) {
 	QPainter p(this);
-	PaintMaterialStateLayer(
-		p,
-		rect(),
-		!isDisabled() && isOver(),
-		!isDisabled() && isDown(),
-		height() / 2,
-		!isDisabled() && hasFocus());
-
 	const auto &font = (isOver() ? _st.overFont : _st.font);
 	const auto pen = _textFgOverride.has_value()
 		? QPen(*_textFgOverride)
@@ -141,8 +133,6 @@ void RippleButton::clearState() {
 }
 
 void RippleButton::finishAnimating() {
-	_materialLayerAnimation.stop();
-	_materialLayerTarget = 0.;
 	if (_ripple) {
 		_ripple.reset();
 		update();
@@ -188,46 +178,10 @@ void RippleButton::paintRipple(
 }
 
 void RippleButton::paintRipple(QPainter &p, int x, int y, const QColor *colorOverride) {
-	const auto target = (MaterialDesign() && !isDisabled())
-		? ((isDown() || hasFocus()) ? 0.12 : isOver() ? 0.08 : 0.)
-		: 0.;
-	if (!MaterialMotion() || !MaterialDesign()) {
-		_materialLayerAnimation.stop();
-	}
-	if (target != _materialLayerTarget) {
-		const auto from = _materialLayerAnimation.value(_materialLayerTarget);
-		_materialLayerTarget = target;
-		if (MaterialMotion() && !anim::Disabled() && MaterialDesign()) {
-			_materialLayerAnimation.start(
-				[=] { update(); },
-				from,
-				target,
-				crl::time(140),
-				anim::easeOutCubic);
-		} else {
-			_materialLayerAnimation.stop();
-		}
-	}
-	const auto opacity = _materialLayerAnimation.value(_materialLayerTarget);
-	if (MaterialDesign() && opacity > 0.) {
-		if (_materialStateWidgetSize != size()) {
-			const auto mask = prepareRippleMask();
-			_materialStateMask = QRegion(QBitmap::fromImage(mask));
-			_materialStateMaskSize = mask.size();
-			_materialStateWidgetSize = size();
-		}
-		if (!_materialStateMask.isEmpty()) {
-			auto color = st::windowFg->c;
-			color.setAlphaF(opacity);
-			p.save();
-			p.translate(x, y);
-			p.setClipRegion(_materialStateMask, Qt::IntersectClip);
-			p.fillRect(QRect(QPoint(), _materialStateMaskSize), color);
-			p.restore();
-		}
-	}
 	if (_ripple) {
-		_ripple->paint(p, x, y, width(), colorOverride);
+		auto color = st::windowFg->c;
+		color.setAlpha(_st.color->c.alpha());
+		_ripple->paint(p, x, y, width(), colorOverride ? colorOverride : &color);
 		if (_ripple->empty()) {
 			_ripple.reset();
 		}

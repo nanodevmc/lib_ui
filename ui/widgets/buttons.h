@@ -45,9 +45,6 @@ public:
 
 protected:
 	void paintEvent(QPaintEvent *e) override;
-	bool usesCustomMaterialStateLayer() const override {
-		return true;
-	}
 
 	void onStateChanged(State was, StateChangeSource source) override;
 
@@ -95,9 +92,6 @@ public:
 	~RippleButton();
 
 protected:
-	bool usesCustomMaterialStateLayer() const override {
-		return true;
-	}
 	void onStateChanged(State was, StateChangeSource source) override;
 
 	virtual QImage prepareRippleMask() const;
@@ -108,11 +102,6 @@ private:
 
 	const style::RippleAnimation &_st;
 	std::unique_ptr<RippleAnimation> _ripple;
-	QRegion _materialStateMask;
-	QSize _materialStateMaskSize;
-	QSize _materialStateWidgetSize;
-	Animations::Simple _materialLayerAnimation;
-	float64 _materialLayerTarget = 0.;
 	bool _forceRippled = false;
 	rpl::lifetime _forceRippledSubscription;
 

@@ -22,68 +22,6 @@
 #include <rpl/mappers.h>
 
 namespace Ui {
-namespace {
-
-class MaterialStateLayer final : public QWidget {
-public:
-	explicit MaterialStateLayer(QWidget *parent) : QWidget(parent) {
-		setAttribute(Qt::WA_TransparentForMouseEvents);
-		setAttribute(Qt::WA_NoSystemBackground);
-		setAttribute(Qt::WA_TranslucentBackground);
-		setFocusPolicy(Qt::NoFocus);
-	}
-
-	void setState(bool active, bool pressed, bool focused) {
-		const auto target = active ? ((pressed || focused) ? 0.12 : 0.08) : 0.;
-		if (_target == target) {
-			return;
-		}
-		const auto from = _animation.value(_target);
-		_target = target;
-		if (MaterialMotion() && !anim::Disabled()) {
-			_animation.start([=] { update(); }, from, target,
-				crl::time(140), anim::easeOutCubic);
-			_animation.setFinishedCallback([=] {
-				if (!_target) {
-					hide();
-				}
-			});
-		} else {
-			_animation.stop();
-		}
-		update();
-	}
-
-	[[nodiscard]] bool shouldShow() const {
-		return _target > 0. || _animation.animating();
-	}
-
-protected:
-	void paintEvent(QPaintEvent*) override {
-		const auto opacity = MaterialMotion() ? _animation.value(_target) : _target;
-		if (opacity <= 0.) {
-			return;
-		}
-		auto p = QPainter(this);
-		p.setOpacity(opacity / 0.12);
-		PaintMaterialStateLayer(
-			p,
-			rect(),
-			true,
-			true,
-			(width() == height())
-				? height() / 2
-				: std::min(height() / 2, style::ConvertScale(8)),
-			true);
-	}
-
-private:
-	Animations::Simple _animation;
-	float64 _target = 0.;
-};
-
-} // namespace
-
 void PaintMaterialStateLayer(
 		QPainter &p,
 		const QRect &rect,
@@ -114,47 +52,13 @@ AbstractButton::AbstractButton(QWidget *parent) : RpWidget(parent) {
 		| rpl::on_next([this] { clearState(); }, lifetime());
 }
 
-void AbstractButton::resizeEvent(QResizeEvent *e) {
-	RpWidget::resizeEvent(e);
-	if (_materialStateLayer) {
-		_materialStateLayer->setGeometry(rect());
-	}
-}
-
-void AbstractButton::updateMaterialStateLayer() {
-	if (usesCustomMaterialStateLayer()) {
-		return;
-	}
-	const auto active = !isDisabled() && (isOver() || isDown() || hasFocus());
-	if (!active && !_materialStateLayer) {
-		return;
-	}
-	if (!_materialStateLayer) {
-		_materialStateLayer = new MaterialStateLayer(this);
-		_materialStateLayer->setGeometry(rect());
-	}
-	const auto layer = static_cast<MaterialStateLayer*>(_materialStateLayer);
-	layer->setState(
-		active,
-		isDown(),
-		hasFocus());
-	if (layer->shouldShow()) {
-		_materialStateLayer->raise();
-		_materialStateLayer->show();
-	} else {
-		_materialStateLayer->hide();
-	}
-}
-
 void AbstractButton::focusInEvent(QFocusEvent *e) {
 	RpWidget::focusInEvent(e);
-	updateMaterialStateLayer();
 	update();
 }
 
 void AbstractButton::focusOutEvent(QFocusEvent *e) {
 	RpWidget::focusOutEvent(e);
-	updateMaterialStateLayer();
 	update();
 }
 
@@ -291,7 +195,6 @@ void AbstractButton::setOver(bool over, StateChangeSource source) {
 		Integration::Instance().unregisterLeaveSubscription(this);
 	}
 	onStateChanged(was, source);
-	updateMaterialStateLayer();
 	updateCursor();
 	update();
 }
@@ -310,15 +213,11 @@ bool AbstractButton::setDown(
 		const auto weak = base::make_weak(this);
 		onStateChanged(was, source);
 		if (weak) {
-			updateMaterialStateLayer();
 			accessibilityStateChanged({ .pressed = true });
 		}
 		if (_triggerOnPress && button != Qt::LeftButton) {
 			_state &= ~State(StateFlag::Down);
 			clicked(modifiers, button);
-			if (weak) {
-				updateMaterialStateLayer();
-			}
 		}
 		return true;
 	} else if (!down && (_state & StateFlag::Down)) {
@@ -328,7 +227,6 @@ bool AbstractButton::setDown(
 		const auto weak = base::make_weak(this);
 		onStateChanged(was, source);
 		if (weak) {
-			updateMaterialStateLayer();
 			accessibilityStateChanged({ .pressed = true });
 			if (was & StateFlag::Over) {
 				clicked(modifiers, button);
@@ -353,11 +251,9 @@ void AbstractButton::setDisabled(bool disabled) {
 	auto was = _state;
 	if (disabled && !(_state & StateFlag::Disabled)) {
 		_state |= StateFlag::Disabled;
-		updateMaterialStateLayer();
 		onStateChanged(was, StateChangeSource::ByUser);
 	} else if (!disabled && (_state & StateFlag::Disabled)) {
 		_state &= ~State(StateFlag::Disabled);
-		updateMaterialStateLayer();
 		onStateChanged(was, StateChangeSource::ByUser);
 	}
 }
@@ -365,7 +261,6 @@ void AbstractButton::setDisabled(bool disabled) {
 void AbstractButton::clearState() {
 	auto was = _state;
 	_state = StateFlag::None;
-	updateMaterialStateLayer();
 	onStateChanged(was, StateChangeSource::ByUser);
 }
 
