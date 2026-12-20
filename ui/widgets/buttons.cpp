@@ -1030,7 +1030,9 @@ void SettingsButton::paintBg(QPainter &p, const QRect &rect, bool over) const {
 		auto hq = PainterHighQualityEnabler(p);
 		const auto inset = _padding.top() / 2.;
 		const auto card = QRectF(this->rect()).adjusted(inset, 0., -inset, 0.);
-		const auto radius = _toggle ? card.height() / 2. : card.height() / 3.;
+		const auto radius = std::min(
+			card.height() / 2.,
+			double(st::buttonRadius + (_toggle ? 0 : st::lineWidth * 4)));
 		p.setPen(Qt::NoPen);
 		p.setBrush(_st.textBg);
 		p.drawRoundedRect(card, radius, radius);
@@ -1051,7 +1053,8 @@ void SettingsButton::paintBg(QPainter &p, const QRect &rect, bool over) const {
 			auto state = st::windowFg->c;
 			state.setAlphaF(0.10);
 			p.setBrush(state);
-			p.drawRoundedRect(card, card.height() / 2., card.height() / 2.);
+			const auto radius = std::min(card.height() / 2., double(st::buttonRadius));
+			p.drawRoundedRect(card, radius, radius);
 		}
 		return;
 	}
