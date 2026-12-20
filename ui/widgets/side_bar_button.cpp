@@ -5,6 +5,7 @@
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
 #include "ui/oxdesk/material_paint.h"
+#include "ui/oxdesk/material.h"
 #include "ui/widgets/side_bar_button.h"
 
 #include "ui/effects/ripple_animation.h"
@@ -184,7 +185,7 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 	const auto clip = e->rect();
 
 	const auto &bg = _active ? _st.textBgActive : _st.textBg;
-	if (MaterialDesign() && width() > 24 && height() > 24) {
+	if (MaterialDesign() && MaterialMenus() && width() > 24 && height() > 24) {
 		PaintMaterialSidebarBackground(p, clip, rect(),
 			_st.textBg->c, _st.textFgActive->c, _active);
 	} else {

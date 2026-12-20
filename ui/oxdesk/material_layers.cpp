@@ -26,6 +26,9 @@ void SetRoundedLayers(bool enabled) {
 	RoundedLayerPanels = enabled;
 	for (const auto widget : QApplication::allWidgets()) {
 		if (const auto layer = dynamic_cast<LayerWidget*>(widget)) {
+			if (const auto parent = layer->parentWidget()) {
+				parent->update(layer->geometry());
+			}
 			layer->updateRoundedMask();
 			layer->update();
 			for (const auto child : layer->findChildren<QWidget*>()) {
