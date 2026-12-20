@@ -17,6 +17,7 @@
 #include "ui/qt_object_factory.h"
 #include "ui/round_rect.h"
 
+#include "styles/palette.h"
 #include "styles/style_basic.h"
 
 #include <QtGui/QtEvents>

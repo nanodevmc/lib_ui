@@ -10,7 +10,7 @@
 #include "ui/integration.h"
 #include "ui/widgets/checkbox.h"
 
-#include "styles/style_basic.h"
+#include "styles/palette.h"
 
 #include <QtGui/QtEvents>
 #include <QtGui/QPainter>
