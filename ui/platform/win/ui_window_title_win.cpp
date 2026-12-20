@@ -4,6 +4,7 @@
 // For license and copyright information please follow this link:
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
+#include "ui/oxdesk/material_paint.h"
 #include "ui/platform/win/ui_window_title_win.h"
 
 #include "ui/platform/win/ui_window_win.h"
@@ -140,10 +141,7 @@ void TitleWidget::paintEvent(QPaintEvent *e) {
 	const auto active = window()->isActiveWindow();
 	if (MaterialDesign()) {
 		auto painter = QPainter(this);
-		painter.fillRect(e->rect(), st::windowBg);
-		auto tone = st::windowBgActive->c;
-		tone.setAlpha(active ? 10 : 4);
-		painter.fillRect(e->rect(), tone);
+		PaintMaterialTitleBackground(painter, e->rect(), active);
 		return;
 	}
 	QPainter(this).fillRect(

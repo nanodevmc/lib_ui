@@ -77,4 +77,38 @@ void PaintMaterialSettingsBackground(QPainter &p, const QRect &rect,
     }
     p.restore();
 }
+
+void PaintMaterialRadialTrack(QPainter &p, const QRectF &rect, const QPen &pen) {
+    auto track = pen;
+    auto color = track.color();
+    color.setAlphaF(color.alphaF() * 0.18);
+    track.setColor(color);
+    p.setPen(track);
+    p.drawEllipse(rect);
+    p.setPen(pen);
+}
+
+void PaintMaterialSidebarBackground(QPainter &p, const QRect &clip,
+        const QRect &rect, const QColor &background, const QColor &selection,
+        bool active) {
+    p.fillRect(clip, background);
+    if (!active) {
+        return;
+    }
+    const auto hq = PainterHighQualityEnabler(p);
+    const auto pill = QRectF(rect).adjusted(6., 3., -6., -3.);
+    auto color = selection;
+    color.setAlpha(32);
+    p.setPen(Qt::NoPen);
+    p.setBrush(color);
+    p.drawRoundedRect(pill, 14., 14.);
+}
+
+void PaintMaterialTitleBackground(QPainter &p, const QRect &rect, bool active) {
+    p.fillRect(rect, st::windowBg);
+    auto tone = st::windowBgActive->c;
+    tone.setAlpha(active ? 10 : 4);
+    p.fillRect(rect, tone);
+}
+
 }

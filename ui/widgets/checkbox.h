@@ -156,6 +156,7 @@ public:
 
 private:
 	bool usesMaterialSpatialMotion() const override { return true; }
+	void paintMaterial(QPainter &p, int left, int top, int outerWidth);
 	void paintXV(QPainter &p, int left, int top, int outerWidth, float64 toggled, const QBrush &brush);
 	QSize rippleSize() const;
 

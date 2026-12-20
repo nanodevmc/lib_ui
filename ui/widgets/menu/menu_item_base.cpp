@@ -31,17 +31,7 @@ void ItemBase::setSelected(
 		setMouseTracking(!selected);
 		_lastTriggeredSource = source;
 		_selected = selected;
-		if (MaterialDesign() && MaterialMenus() && MaterialMotion()
-			&& !anim::Disabled()) {
-			_selectionAnimation.start(
-				[=] { update(); },
-				from,
-				selected ? 1. : 0.,
-				crl::time(150),
-				anim::easeOutCubic);
-		} else {
-			_selectionAnimation.stop();
-		}
+		animateMaterialSelection(from, selected);
 		update();
 		if (selected && focusPolicy() != Qt::NoFocus) {
 			setFocus();
@@ -53,12 +43,6 @@ void ItemBase::setSelected(
 
 bool ItemBase::isSelected() const {
 	return _selected.current();
-}
-
-float64 ItemBase::selectionProgress() const {
-	return (MaterialMotion() && MaterialDesign() && MaterialMenus())
-		? _selectionAnimation.value(isSelected() ? 1. : 0.)
-		: (isSelected() ? 1. : 0.);
 }
 
 rpl::producer<CallbackData> ItemBase::selects() {

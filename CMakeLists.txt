@@ -16,6 +16,7 @@ set(oxdesk_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material_layers.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material_motion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material_paint.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material_toggle.cpp
 )
 target_sources(lib_ui PRIVATE ${oxdesk_sources})
 if (MSVC)

@@ -99,6 +99,7 @@ private:
 	int _index = -1;
 
 	rpl::variable<bool> _selected = false;
+	void animateMaterialSelection(float64 from, bool selected);
 	Animations::Simple _selectionAnimation;
 	rpl::event_stream<> _clicks;
 

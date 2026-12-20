@@ -1,4 +1,6 @@
 #include "ui/widgets/buttons.h"
+#include "ui/widgets/menu/menu_item_base.h"
+#include "ui/widgets/checkbox.h"
 #include "ui/style/style_core_direction.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/pill_tabs.h"
@@ -41,6 +43,26 @@ bool PillTabs::eventFilter(QObject *watched, QEvent *event) {
 }
 
 namespace Ui::Menu {
+
+void ItemBase::animateMaterialSelection(float64 from, bool selected) {
+	if (MaterialDesign() && MaterialMenus() && MaterialMotion()
+		&& !anim::Disabled()) {
+		_selectionAnimation.start(
+			[=] { update(); },
+			from,
+			selected ? 1. : 0.,
+			crl::time(150),
+			anim::easeOutCubic);
+	} else {
+		_selectionAnimation.stop();
+	}
+}
+
+float64 ItemBase::selectionProgress() const {
+	return (MaterialMotion() && MaterialDesign() && MaterialMenus())
+		? _selectionAnimation.value(isSelected() ? 1. : 0.)
+		: (isSelected() ? 1. : 0.);
+}
 
 void Action::setIconPainter(
 		Fn<bool(QPainter &, QRect, QColor)> painter,

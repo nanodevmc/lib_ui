@@ -4,6 +4,7 @@
 // For license and copyright information please follow this link:
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
+#include "ui/oxdesk/material_paint.h"
 #include "ui/effects/radial_animation.h"
 
 #include "ui/arc_angles.h"
@@ -96,13 +97,7 @@ void RadialAnimation::draw(
 	{
 		PainterHighQualityEnabler hq(p);
 		if (MaterialDesign() && MaterialExpressiveCards()) {
-			auto track = pen;
-			auto color = track.color();
-			color.setAlphaF(color.alphaF() * 0.18);
-			track.setColor(color);
-			p.setPen(track);
-			p.drawEllipse(inner);
-			p.setPen(pen);
+			PaintMaterialRadialTrack(p, inner, pen);
 		}
 		p.drawArc(inner, state.arcFrom, state.arcLength);
 	}
