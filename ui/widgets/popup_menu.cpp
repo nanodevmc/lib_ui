@@ -5,6 +5,8 @@
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
 #include "ui/widgets/popup_menu.h"
+#include "ui/layers/layer_widget.h"
+#include "styles/style_layers.h"
 
 #include "base/platform/base_platform_info.h"
 #include "base/invoke_queued.h"
@@ -107,7 +109,8 @@ struct PopupMenu::SubmenuAim {
 PopupMenu::PopupMenu(QWidget *parent, const style::PopupMenu &st)
 : RpWidget(parent)
 , _st(st)
-, _roundRect(_st.radius, _st.menu.itemBg)
+, _radius(RoundedLayers() ? std::max(_st.radius, 2 * st::boxRadius) : _st.radius)
+, _roundRect(_radius, _st.menu.itemBg)
 , _boxShadow(_st.shadow)
 , _scroll(this, st::defaultMultiSelect.scroll)
 , _menu(_scroll->setOwnedWidget(
@@ -278,7 +281,7 @@ void PopupMenu::updateRoundingOverlay() {
 		_roundRect.paint(p, _inner, RectPart::AllCorners);
 		if (!_grabbingForPanelAnimation) {
 			p.setCompositionMode(QPainter::CompositionMode_SourceOver);
-			_boxShadow.paint(p, _inner, _st.radius);
+			_boxShadow.paint(p, _inner, _radius);
 		}
 	}, _roundingOverlay->lifetime());
 
@@ -896,9 +899,9 @@ void PopupMenu::prepareShowAnimation() {
 
 	const auto pixelRatio = style::DevicePixelRatio();
 	_showAnimation = std::make_unique<PanelAnimation>(_st.animation, _origin);
-	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), _st.radius);
+	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), _radius);
 	if (_useTransparency) {
-		_showAnimation->setCornerMasks(Images::CornersMask(_st.radius));
+		_showAnimation->setCornerMasks(Images::CornersMask(_radius));
 	} else {
 		_showAnimation->setSkipShadow(true);
 	}
