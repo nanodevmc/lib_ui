@@ -33,7 +33,7 @@ void PaintMaterialStateLayer(
 		return;
 	}
 	auto color = st::windowFg->c;
-	color.setAlphaF((down || focused) ? 0.12 : 0.08);
+	color.setAlphaF((down || focused) ? 0.08 : 0.05);
 	p.save();
 	p.setRenderHint(QPainter::Antialiasing);
 	p.setPen(Qt::NoPen);

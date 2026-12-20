@@ -180,9 +180,9 @@ void RippleButton::paintRipple(
 
 void RippleButton::paintRipple(QPainter &p, int x, int y, const QColor *colorOverride) {
 	if (_ripple) {
-		auto color = st::windowFg->c;
-		color.setAlpha(_st.color->c.alpha());
-		_ripple->paint(p, x, y, width(), colorOverride ? colorOverride : &color);
+		auto color = colorOverride ? *colorOverride : st::windowFg->c;
+		color.setAlpha(std::min(color.alpha(), 24));
+		_ripple->paint(p, x, y, width(), &color);
 		if (_ripple->empty()) {
 			_ripple.reset();
 		}

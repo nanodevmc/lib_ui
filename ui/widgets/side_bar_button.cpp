@@ -188,8 +188,10 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 		if (_active) {
 			auto hq = PainterHighQualityEnabler(p);
 			const auto pillRect = QRectF(rect()).adjusted(6.0, 3.0, -6.0, -3.0);
-			p.setPen(QPen(QColor(255, 255, 255, 22), 1.0));
-			p.setBrush(_st.textBgActive);
+			auto selection = _st.textFgActive->c;
+			selection.setAlpha(32);
+			p.setPen(Qt::NoPen);
+			p.setBrush(selection);
 			p.drawRoundedRect(pillRect, 14.0, 14.0);
 		}
 	} else {
