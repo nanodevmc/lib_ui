@@ -1,5 +1,7 @@
 #include "ui/widgets/checkbox.h"
 #include "ui/painter.h"
+#include "ui/style/style_core_direction.h"
+#include "ui/style/style_core_scale.h"
 
 #include <algorithm>
 #include <cmath>
