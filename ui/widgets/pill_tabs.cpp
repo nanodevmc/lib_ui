@@ -132,29 +132,6 @@ void PillTabs::setupButtons() {
 	}
 }
 
-bool PillTabs::eventFilter(QObject *watched, QEvent *event) {
-	if (event->type() != QEvent::KeyPress || _buttons.empty()) {
-		return RpWidget::eventFilter(watched, event);
-	}
-	const auto key = static_cast<QKeyEvent*>(event)->key();
-	if (key != Qt::Key_Left && key != Qt::Key_Right
-		&& key != Qt::Key_Home && key != Qt::Key_End) {
-		return RpWidget::eventFilter(watched, event);
-	}
-	const auto i = std::find(_buttons.begin(), _buttons.end(), watched);
-	if (i == _buttons.end()) {
-		return RpWidget::eventFilter(watched, event);
-	}
-	const auto index = int(i - _buttons.begin());
-	const auto step = ((key == Qt::Key_Right) != style::RightToLeft()) ? 1 : -1;
-	const auto next = (key == Qt::Key_Home) ? 0
-		: (key == Qt::Key_End) ? int(_buttons.size()) - 1
-		: std::clamp(index + step, 0, int(_buttons.size()) - 1);
-	setActiveIndex(next);
-	_buttons[next]->setFocus(Qt::TabFocusReason);
-	return true;
-}
-
 void PillTabs::paint() {
 	if (!width() || !height() || _labels.empty()) {
 		return;

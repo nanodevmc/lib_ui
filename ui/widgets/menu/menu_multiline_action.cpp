@@ -7,6 +7,7 @@
 #include "ui/widgets/menu/menu_multiline_action.h"
 
 #include "ui/widgets/labels.h"
+#include "ui/oxdesk/material_paint.h"
 #include "ui/widgets/checkbox.h"
 #include "ui/painter.h"
 
@@ -75,20 +76,8 @@ void MultilineAction::paintEvent(QPaintEvent *e) {
 	auto p = QPainter(this);
 	const auto selected = isSelected();
 	if (MaterialDesign() && MaterialMenus()) {
-		p.fillRect(rect(), _st.itemBg);
-		const auto progress = selectionProgress();
-		if (progress > 0.) {
-			auto hq = PainterHighQualityEnabler(p);
-			const auto padding = _st.itemPadding.top();
-			const auto item = QRectF(rect()).adjusted(
-				padding / 2., padding / 4., -padding / 2., -padding / 4.);
-			p.save();
-			p.setOpacity(p.opacity() * progress);
-			p.setPen(Qt::NoPen);
-			p.setBrush(_st.itemBgOver);
-			p.drawRoundedRect(item, item.height() / 2., item.height() / 2.);
-			p.restore();
-		}
+		PaintMaterialMenuBackground(p, rect(), _st.itemPadding.top(),
+			_st.itemBg->c, _st.itemBgOver->c, selectionProgress());
 	} else {
 		p.fillRect(rect(), selected ? _st.itemBgOver : _st.itemBg);
 	}

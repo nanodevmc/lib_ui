@@ -12,6 +12,7 @@
 #include "ui/image/image_prepare.h"
 #include "ui/text/text_utilities.h"
 #include "ui/widgets/checkbox.h"
+#include "ui/oxdesk/material_paint.h"
 #include "ui/painter.h"
 #include "ui/rect.h"
 #include "ui/qt_object_factory.h"
@@ -637,12 +638,6 @@ void IconButton::setIconOverride(const style::icon *iconOverride, const style::i
 	update();
 }
 
-void IconButton::setIconPainter(
-		Fn<bool(QPainter &, QRect, QColor)> painter) {
-	_iconPainter = std::move(painter);
-	update();
-}
-
 void IconButton::setIconColorOverride(std::optional<QColor> colorOverride) {
 	_iconColorOverride = colorOverride;
 	update();
@@ -1026,36 +1021,11 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 }
 
 void SettingsButton::paintBg(QPainter &p, const QRect &rect, bool over) const {
-	if (MaterialDesign() && MaterialSettings() && MaterialExpressiveCards()) {
-		auto hq = PainterHighQualityEnabler(p);
-		const auto inset = _padding.top() / 2.;
-		const auto card = QRectF(this->rect()).adjusted(inset, 0., -inset, 0.);
-		const auto radius = std::min(
-			card.height() / 2.,
-			double(st::buttonRadius + (_toggle ? 0 : st::lineWidth * 4)));
-		p.setPen(Qt::NoPen);
-		p.setBrush(_st.textBg);
-		p.drawRoundedRect(card, radius, radius);
-		if (over) {
-			auto state = st::windowFg->c;
-			state.setAlphaF(0.10);
-			p.setBrush(state);
-			p.drawRoundedRect(card, radius, radius);
-		}
-		return;
-	}
 	if (MaterialDesign() && MaterialSettings()) {
-		if (over) {
-			auto hq = PainterHighQualityEnabler(p);
-			const auto inset = _padding.top() / 2.;
-			const auto card = QRectF(this->rect()).adjusted(inset, 0., -inset, 0.);
-			p.setPen(Qt::NoPen);
-			auto state = st::windowFg->c;
-			state.setAlphaF(0.10);
-			p.setBrush(state);
-			const auto radius = std::min(card.height() / 2., double(st::buttonRadius));
-			p.drawRoundedRect(card, radius, radius);
-		}
+		const auto expressive = MaterialExpressiveCards();
+		PaintMaterialSettingsBackground(p, this->rect(), _padding.top() / 2.,
+			st::buttonRadius + ((_toggle || !expressive) ? 0 : st::lineWidth * 4),
+			_st.textBg->c, over, expressive);
 		return;
 	}
 	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);

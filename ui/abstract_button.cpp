@@ -8,41 +8,15 @@
 
 #include "ui/ui_utility.h"
 #include "ui/integration.h"
-#include "ui/widgets/checkbox.h"
 
-#include "styles/palette.h"
 
 #include <QtGui/QtEvents>
-#include <QtGui/QPainter>
-#include <QtWidgets/QApplication>
 
-#include <algorithm>
 
 #include <rpl/filter.h>
 #include <rpl/mappers.h>
 
 namespace Ui {
-void PaintMaterialStateLayer(
-		QPainter &p,
-		const QRect &rect,
-		bool over,
-		bool down,
-		int radius,
-		bool focused) {
-	if (!MaterialDesign() || (!over && !down && !focused) || rect.isEmpty()) {
-		return;
-	}
-	auto color = st::windowFg->c;
-	color.setAlphaF((down || focused) ? 0.08 : 0.05);
-	p.save();
-	p.setRenderHint(QPainter::Antialiasing);
-	p.setPen(Qt::NoPen);
-	p.setBrush(color);
-	radius = std::clamp(radius, 0, rect.height() / 2);
-	p.drawRoundedRect(rect, radius, radius);
-	p.restore();
-}
-
 AbstractButton::AbstractButton(QWidget *parent) : RpWidget(parent) {
 	setMouseTracking(true);
 

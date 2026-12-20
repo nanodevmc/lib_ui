@@ -10,8 +10,6 @@
 
 #include <QtCore/QtMath> // M_PI
 
-#include <cmath>
-
 namespace anim {
 namespace {
 
@@ -62,17 +60,6 @@ transition easeOutBack = [](const float64 &delta, const float64 &dt) {
 
 	Ensures(!std::isnan(result));
 	return result;
-};
-
-transition materialSpatial = [](float64 delta, float64 dt) {
-	if (dt >= 1.) {
-		return delta;
-	}
-	constexpr auto damping = 7.;
-	constexpr auto frequency = 9.;
-	return delta * (1. - std::exp(-damping * dt) * (
-		std::cos(frequency * dt)
-		+ (damping / frequency) * std::sin(frequency * dt)));
 };
 
 transition easeInCirc = [](const float64 &delta, const float64 &dt) {

@@ -9,6 +9,7 @@
 #include "base/invoke_queued.h"
 #include "ui/effects/ripple_animation.h"
 #include "ui/painter.h"
+#include "ui/oxdesk/material_paint.h"
 #include "ui/widgets/checkbox.h"
 
 #include <QAction>
@@ -17,14 +18,6 @@
 
 namespace Ui::Menu {
 namespace {
-
-[[nodiscard]] QRectF MaterialItemRect(int width, int height, int padding) {
-	return QRectF(0, 0, width, height).adjusted(
-		padding / 2.,
-		padding / 4.,
-		-padding / 2.,
-		-padding / 4.);
-}
 
 [[nodiscard]] TextWithEntities ParseMenuItem(const QString &text) {
 	auto result = TextWithEntities();
@@ -121,18 +114,9 @@ void Action::paintEvent(QPaintEvent *e) {
 
 void Action::paintBackground(QPainter &p, bool selected) {
 	if (MaterialDesign() && MaterialMenus()) {
-		p.fillRect(0, 0, width(), _height, _st.itemBg);
-		const auto progress = selectionProgress();
-		if (progress > 0.) {
-			auto hq = PainterHighQualityEnabler(p);
-			const auto item = MaterialItemRect(width(), _height, _st.itemPadding.top());
-			p.save();
-			p.setOpacity(p.opacity() * progress);
-			p.setPen(Qt::NoPen);
-			p.setBrush(_st.itemBgOver);
-			p.drawRoundedRect(item, item.height() / 2., item.height() / 2.);
-			p.restore();
-		}
+		PaintMaterialMenuBackground(p, QRect(0, 0, width(), _height),
+			_st.itemPadding.top(), _st.itemBg->c, _st.itemBgOver->c,
+			selectionProgress());
 		return;
 	}
 	if (selected && _st.itemBgOver->c.alpha() < 255) {
@@ -158,7 +142,7 @@ void Action::paint(QPainter &p) {
 	paintBackground(p, selected);
 	if (enabled) {
 		if (MaterialDesign() && MaterialMenus()) {
-			const auto item = MaterialItemRect(width(), _height, _st.itemPadding.top());
+			const auto item = MaterialMenuItemRect(QRect(0, 0, width(), _height), _st.itemPadding.top());
 			auto clip = QPainterPath();
 			clip.addRoundedRect(item, item.height() / 2., item.height() / 2.);
 			p.save();
@@ -295,19 +279,6 @@ void Action::setIcon(
 		const style::icon *iconOver) {
 	_icon = icon;
 	_iconOver = iconOver ? iconOver : icon;
-	update();
-}
-
-void Action::setIconPainter(
-		Fn<bool(QPainter &, QRect, QColor)> painter,
-		rpl::producer<> changes) {
-	_iconPainterLifetime.destroy();
-	_iconPainter = std::move(painter);
-	if (changes) {
-		std::move(changes) | rpl::on_next([=] {
-			update();
-		}, _iconPainterLifetime);
-	}
 	update();
 }
 

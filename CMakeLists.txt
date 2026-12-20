@@ -8,6 +8,22 @@ add_library(lib_ui STATIC)
 add_library(desktop-app::lib_ui ALIAS lib_ui)
 init_target(lib_ui)
 
+set(oxdesk_sources
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material_controls.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material_paint.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material_layers.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material_motion.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/oxdesk/material_paint.cpp
+)
+target_sources(lib_ui PRIVATE ${oxdesk_sources})
+if (MSVC)
+    set_property(SOURCE ${oxdesk_sources} APPEND PROPERTY COMPILE_OPTIONS /W4 /WX)
+else()
+    set_property(SOURCE ${oxdesk_sources} APPEND PROPERTY COMPILE_OPTIONS -Wall -Wextra -Werror)
+endif()
+
 include(cmake/generate_palette.cmake)
 include(cmake/generate_styles.cmake)
 include(cmake/generate_emoji.cmake)
