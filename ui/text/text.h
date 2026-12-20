@@ -6,12 +6,12 @@
 //
 #pragma once
 
-#include "ui/ui_fixed.h"
-
-#include "ui/text/text_entity.h"
-#include "ui/click_handler.h"
 #include "base/flags.h"
 #include "ui/style/style_core_types.h"
+#include "ui/text/text_entity.h"
+#include "ui/text/text_quote.h"
+#include "ui/click_handler.h"
+#include "ui/ui_fixed.h"
 
 #include <crl/crl_time.h>
 
@@ -26,7 +26,6 @@ enum class type : uchar;
 namespace style {
 struct TextStyle;
 struct TextPalette;
-struct QuoteStyle;
 } // namespace style
 
 namespace Ui {
@@ -207,45 +206,6 @@ struct LinePostprocess {
 	int elisionRemoveFromEnd,
 	bool elisionBreakEverywhere);
 
-constexpr auto kMaxQuoteOutlines = 3;
-
-struct QuotePaintCache {
-	QImage corners;
-	QImage outline;
-	QImage expand;
-	QImage collapse;
-	mutable QImage bottomCorner;
-	mutable QImage bottomRounding;
-	mutable QImage collapsedLine;
-
-	std::array<QColor, kMaxQuoteOutlines> outlinesCached;
-	QColor headerCached;
-	QColor bgCached;
-	QColor iconCached;
-
-	std::array<QColor, kMaxQuoteOutlines> outlines;
-	QColor header;
-	QColor bg;
-	QColor icon;
-};
-
-void ValidateQuotePaintCache(
-	QuotePaintCache &cache,
-	const style::QuoteStyle &st);
-
-struct SkipBlockPaintParts {
-	uint32 skippedTop : 29 = 0;
-	uint32 skipBottom : 1 = 0;
-	uint32 expandIcon : 1 = 0;
-	uint32 collapseIcon : 1 = 0;
-};
-void FillQuotePaint(
-	QPainter &p,
-	QRect rect,
-	const QuotePaintCache &cache,
-	const style::QuoteStyle &st,
-	SkipBlockPaintParts parts = {});
-
 struct HighlightInfoRequest {
 	TextSelection range;
 	QRect interpolateTo;
@@ -264,6 +224,12 @@ struct HighlightRectsRequest {
 struct LetterRect {
 	TextSelection range;
 	QRect rect;
+};
+
+struct ProgressPens {
+	TextSelection range;
+	const QPen *current = nullptr;
+	const QPen *future = nullptr;
 };
 
 struct PaintContext {
@@ -286,6 +252,7 @@ struct PaintContext {
 
 	bool fullWidthSelection = true;
 	TextSelection selection;
+	ProgressPens progress;
 
 	HighlightInfoRequest *highlight = nullptr;
 
