@@ -1013,7 +1013,9 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 	const auto paintOver = (isOver() || isDown()) && !isDisabled();
 	paintBg(p, e->rect(), paintOver);
 
-	paintRipple(p, 0, 0);
+	if (!MaterialDesign() || !MaterialSettings()) {
+		paintRipple(p, 0, 0);
+	}
 
 	const auto outerw = width();
 	paintText(p, paintOver, outerw);
@@ -1030,25 +1032,25 @@ void SettingsButton::paintBg(QPainter &p, const QRect &rect, bool over) const {
 		const auto card = QRectF(this->rect()).adjusted(inset, 0., -inset, 0.);
 		const auto radius = _toggle ? card.height() / 2. : card.height() / 3.;
 		p.setPen(Qt::NoPen);
-		if (over) {
-			auto surface = QLinearGradient(card.topLeft(), card.bottomRight());
-			surface.setColorAt(0., _st.textBgOver->c);
-			surface.setColorAt(1., _st.textBg->c);
-			p.setBrush(surface);
-		} else {
-			p.setBrush(_st.textBg);
-		}
+		p.setBrush(_st.textBg);
 		p.drawRoundedRect(card, radius, radius);
+		if (over) {
+			auto state = st::windowFg->c;
+			state.setAlphaF(0.10);
+			p.setBrush(state);
+			p.drawRoundedRect(card, radius, radius);
+		}
 		return;
 	}
 	if (MaterialDesign() && MaterialSettings()) {
-		p.fillRect(rect, _st.textBg);
 		if (over) {
 			auto hq = PainterHighQualityEnabler(p);
 			const auto inset = _padding.top() / 2.;
 			const auto card = QRectF(this->rect()).adjusted(inset, 0., -inset, 0.);
 			p.setPen(Qt::NoPen);
-			p.setBrush(_st.textBgOver);
+			auto state = st::windowFg->c;
+			state.setAlphaF(0.10);
+			p.setBrush(state);
 			p.drawRoundedRect(card, card.height() / 2., card.height() / 2.);
 		}
 		return;
