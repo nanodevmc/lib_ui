@@ -17,11 +17,19 @@ bool MaterialMenusEnabled = true;
 } // namespace
 
 void SetMaterialSwitches(bool enabled) {
+	if (MaterialSwitchesEnabled == enabled) {
+		return;
+	}
 	MaterialSwitchesEnabled = enabled;
+	for (const auto widget : QApplication::allWidgets()) {
+		if (widget->isVisible()) {
+			widget->update();
+		}
+	}
 }
 
 bool MaterialSwitches() {
-	return MaterialSwitchesEnabled;
+	return MaterialDesignEnabled && MaterialSwitchesEnabled;
 }
 
 void SetMaterialDesign(bool enabled) {
@@ -53,7 +61,7 @@ void SetMaterialMotion(bool enabled) {
 }
 
 bool MaterialMotion() {
-	return MaterialMotionEnabled;
+	return MaterialDesignEnabled && MaterialMotionEnabled;
 }
 
 void SetMaterialExpressiveCards(bool enabled) {

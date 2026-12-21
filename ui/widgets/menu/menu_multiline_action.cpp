@@ -77,7 +77,7 @@ void MultilineAction::paintEvent(QPaintEvent *e) {
 	const auto selected = isSelected();
 	if (MaterialDesign() && MaterialMenus()) {
 		PaintMaterialMenuBackground(p, rect(), _st.itemPadding.top(),
-			_st.itemBg->c, _st.itemBgOver->c, selectionProgress());
+			_st.itemBgOver->c, selectionProgress());
 	} else {
 		p.fillRect(rect(), selected ? _st.itemBgOver : _st.itemBg);
 	}

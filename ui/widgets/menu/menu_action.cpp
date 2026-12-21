@@ -115,7 +115,7 @@ void Action::paintEvent(QPaintEvent *e) {
 void Action::paintBackground(QPainter &p, bool selected) {
 	if (MaterialDesign() && MaterialMenus()) {
 		PaintMaterialMenuBackground(p, QRect(0, 0, width(), _height),
-			_st.itemPadding.top(), _st.itemBg->c, _st.itemBgOver->c,
+			_st.itemPadding.top(), _st.itemBgOver->c,
 			selectionProgress());
 		return;
 	}

@@ -38,9 +38,8 @@ QRectF MaterialMenuItemRect(const QRect &rect, int padding) {
 }
 
 void PaintMaterialMenuBackground(QPainter &p, const QRect &rect,
-        int padding, const QColor &background, const QColor &selected,
+        int padding, const QColor &selected,
         double progress) {
-    p.fillRect(rect, background);
     if (progress <= 0.) {
         return;
     }
