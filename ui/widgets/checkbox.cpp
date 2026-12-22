@@ -44,7 +44,7 @@ void AbstractCheckView::setChecked(bool checked, anim::type animated) {
 			_duration,
 			MaterialSwitches() && MaterialMotion()
 				? (usesMaterialSpatialMotion()
-					? anim::materialSpatial
+					? anim::transition(anim::materialSpatial)
 					: anim::easeOutCubic)
 				: anim::linear);
 	}

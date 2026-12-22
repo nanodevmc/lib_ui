@@ -4,7 +4,7 @@
 
 namespace anim {
 
-transition materialSpatial = [](float64 delta, float64 dt) {
+float64 materialSpatial(float64 delta, float64 dt) {
 	if (dt >= 1.) {
 		return delta;
 	}
@@ -13,6 +13,6 @@ transition materialSpatial = [](float64 delta, float64 dt) {
 	return delta * (1. - std::exp(-damping * dt) * (
 		std::cos(frequency * dt)
 		+ (damping / frequency) * std::sin(frequency * dt)));
-};
+}
 
 }

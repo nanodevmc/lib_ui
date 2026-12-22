@@ -71,7 +71,7 @@ void PillTabs::setActiveIndex(int index) {
 			_animatedPosition,
 			targetPos,
 			_st.duration,
-			MaterialDesign() ? anim::materialSpatial : anim::easeOutQuint);
+			MaterialDesign() ? anim::transition(anim::materialSpatial) : anim::easeOutQuint);
 	}
 	_activeIndex = index;
 	_activeIndexChanges.fire_copy(index);

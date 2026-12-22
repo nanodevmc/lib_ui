@@ -41,7 +41,7 @@ extern transition easeInCubic;
 extern transition easeOutCubic;
 extern transition easeInQuint;
 extern transition easeOutQuint;
-extern transition materialSpatial;
+float64 materialSpatial(float64 delta, float64 dt);
 
 inline transition bumpy(float64 bump) {
 	auto dt0 = (bump - sqrt(bump * (bump - 1.)));
