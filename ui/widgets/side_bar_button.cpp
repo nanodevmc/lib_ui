@@ -186,8 +186,13 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 
 	const auto &bg = _active ? _st.textBgActive : _st.textBg;
 	if (MaterialDesign() && MaterialMenus() && width() > 24 && height() > 24) {
-		PaintMaterialSidebarBackground(p, clip, rect(),
-			_st.textBg->c, _st.textFgActive->c, _active);
+		PaintMaterialSidebarBackground(p, {
+			.clip = clip,
+			.rect = rect(),
+			.background = _st.textBg->c,
+			.selection = _st.textFgActive->c,
+			.active = _active,
+		});
 	} else {
 		p.fillRect(clip, bg);
 	}

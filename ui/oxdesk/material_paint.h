@@ -12,14 +12,27 @@ QRectF MaterialMenuItemRect(const QRect &rect, int padding);
 void PaintMaterialMenuBackground(QPainter &p, const QRect &rect,
     int padding, const QColor &selected,
     double progress);
-void PaintMaterialSettingsBackground(QPainter &p, const QRect &rect,
-    double inset, int radius, const QColor &background, bool over,
-    bool expressive);
+struct MaterialSettingsBackground {
+    QRect rect;
+    double inset;
+    int radius;
+    QColor background;
+    bool over;
+    bool expressive;
+};
+void PaintMaterialSettingsBackground(
+    QPainter &p, const MaterialSettingsBackground &args);
 
 void PaintMaterialRadialTrack(QPainter &p, const QRectF &rect, const QPen &pen);
-void PaintMaterialSidebarBackground(QPainter &p, const QRect &clip,
-    const QRect &rect, const QColor &background, const QColor &selection,
-    bool active);
+struct MaterialSidebarBackground {
+    QRect clip;
+    QRect rect;
+    QColor background;
+    QColor selection;
+    bool active;
+};
+void PaintMaterialSidebarBackground(
+    QPainter &p, const MaterialSidebarBackground &args);
 void PaintMaterialTitleBackground(QPainter &p, const QRect &rect, bool active);
 
 }

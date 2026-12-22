@@ -1023,9 +1023,15 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 void SettingsButton::paintBg(QPainter &p, const QRect &rect, bool over) const {
 	if (MaterialDesign() && MaterialSettings()) {
 		const auto expressive = MaterialExpressiveCards();
-		PaintMaterialSettingsBackground(p, this->rect(), _padding.top() / 2.,
-			st::buttonRadius + ((_toggle || !expressive) ? 0 : st::lineWidth * 4),
-			_st.textBg->c, over, expressive);
+		PaintMaterialSettingsBackground(p, {
+			.rect = this->rect(),
+			.inset = _padding.top() / 2.,
+			.radius = st::buttonRadius
+				+ ((_toggle || !expressive) ? 0 : st::lineWidth * 4),
+			.background = _st.textBg->c,
+			.over = over,
+			.expressive = expressive,
+		});
 		return;
 	}
 	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);

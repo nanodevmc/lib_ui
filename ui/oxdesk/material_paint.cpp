@@ -53,9 +53,10 @@ void PaintMaterialMenuBackground(QPainter &p, const QRect &rect,
     p.restore();
 }
 
-void PaintMaterialSettingsBackground(QPainter &p, const QRect &rect,
-        double inset, int radius, const QColor &background, bool over,
-        bool expressive) {
+void PaintMaterialSettingsBackground(
+        QPainter &p,
+        const MaterialSettingsBackground &args) {
+    const auto &[rect, inset, radius, background, over, expressive] = args;
     if (!expressive && !over) {
         return;
     }
@@ -80,16 +81,17 @@ void PaintMaterialSettingsBackground(QPainter &p, const QRect &rect,
 void PaintMaterialRadialTrack(QPainter &p, const QRectF &rect, const QPen &pen) {
     auto track = pen;
     auto color = track.color();
-    color.setAlphaF(color.alphaF() * 0.18);
+    color.setAlphaF(static_cast<float>(color.alphaF() * 0.18));
     track.setColor(color);
     p.setPen(track);
     p.drawEllipse(rect);
     p.setPen(pen);
 }
 
-void PaintMaterialSidebarBackground(QPainter &p, const QRect &clip,
-        const QRect &rect, const QColor &background, const QColor &selection,
-        bool active) {
+void PaintMaterialSidebarBackground(
+        QPainter &p,
+        const MaterialSidebarBackground &args) {
+    const auto &[clip, rect, background, selection, active] = args;
     p.fillRect(clip, background);
     if (!active) {
         return;
