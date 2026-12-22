@@ -16,6 +16,8 @@
 #include <QtGui/QtEvents>
 #include <QAccessible>
 
+#include <QtGui/QPainterPath>
+
 namespace Ui {
 namespace {
 
@@ -197,7 +199,16 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 		p.fillRect(clip, bg);
 	}
 
-	RippleButton::paintRipple(p, 0, 0);
+	if (MaterialDesign() && MaterialMenus() && width() > 24 && height() > 24) {
+		auto clip = QPainterPath();
+		clip.addRoundedRect(QRectF(rect()).adjusted(6., 3., -6., -3.), 14., 14.);
+		p.save();
+		p.setClipPath(clip, Qt::IntersectClip);
+		RippleButton::paintRipple(p, 0, 0);
+		p.restore();
+	} else {
+		RippleButton::paintRipple(p, 0, 0);
+	}
 
 	if (_lock.locked) {
 		p.setOpacity(kPremiumLockedOpacity);

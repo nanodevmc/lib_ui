@@ -11,6 +11,8 @@
 #include "ui/widgets/checkbox.h"
 #include "ui/painter.h"
 
+#include <QtGui/QPainterPath>
+
 namespace Ui::Menu {
 
 MultilineAction::MultilineAction(
@@ -81,7 +83,17 @@ void MultilineAction::paintEvent(QPaintEvent *e) {
 	} else {
 		p.fillRect(rect(), selected ? _st.itemBgOver : _st.itemBg);
 	}
-	RippleButton::paintRipple(p, 0, 0);
+	if (MaterialDesign() && MaterialMenus()) {
+		const auto item = MaterialMenuItemRect(rect(), _st.itemPadding.top());
+		auto clip = QPainterPath();
+		clip.addRoundedRect(item, item.height() / 2., item.height() / 2.);
+		p.save();
+		p.setClipPath(clip, Qt::IntersectClip);
+		RippleButton::paintRipple(p, 0, 0);
+		p.restore();
+	} else {
+		RippleButton::paintRipple(p, 0, 0);
+	}
 	if (const auto icon = (selected ? _iconOver : _icon)) {
 		icon->paint(p, _st.itemIconPosition, width());
 	}
