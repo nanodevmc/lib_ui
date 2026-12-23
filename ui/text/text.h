@@ -6,6 +6,9 @@
 //
 #pragma once
 
+#ifndef DESKTOP_APP_UI_TEXT_TEXT_H
+#define DESKTOP_APP_UI_TEXT_TEXT_H
+
 #include "base/flags.h"
 #include "ui/style/style_core_types.h"
 #include "ui/text/text_entity.h"
@@ -709,3 +712,5 @@ inline TextSelection shiftSelection(TextSelection selection, const Ui::Text::Str
 inline TextSelection unshiftSelection(TextSelection selection, const Ui::Text::String &byText) {
 	return unshiftSelection(selection, byText.length());
 }
+
+#endif // DESKTOP_APP_UI_TEXT_TEXT_H
