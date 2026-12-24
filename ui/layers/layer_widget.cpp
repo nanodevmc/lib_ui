@@ -1013,7 +1013,7 @@ void LayerStackWidget::initChildLayer(LayerWidget *layer) {
 	const auto weak = base::make_weak(layer);
 	layer->parentResized();
 	if (weak) {
-		Ui::SendPendingMoveResizeEvents(weak);
+		Ui::SendPendingMoveResizeEvents(weak.get());
 	}
 }
 
