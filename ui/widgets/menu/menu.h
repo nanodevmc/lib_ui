@@ -29,6 +29,8 @@ class Action;
 class ItemBase;
 class RippleAnimation;
 
+void SetItemSeparators(bool enabled);
+
 class Menu : public RpWidget {
 public:
 	Menu(QWidget *parent, const style::Menu &st = st::defaultMenu);
@@ -53,6 +55,7 @@ public:
 	void clearActions();
 	void clearLastSeparator();
 	void finishAnimating();
+	void refreshItemSeparators();
 
 	bool empty() const;
 
@@ -148,6 +151,7 @@ private:
 
 	[[nodiscard]] int recountWidth() const;
 	[[nodiscard]] int recountHeight() const;
+	[[nodiscard]] int itemGap(int index) const;
 	void resizeFromInner(int w, int h);
 
 	[[nodiscard]] QRect visibleRect() const;

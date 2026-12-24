@@ -16,6 +16,23 @@
 #include <QtWidgets/QApplication>
 
 namespace Ui::Menu {
+namespace {
+
+bool ItemSeparators = false;
+
+} // namespace
+
+void SetItemSeparators(bool enabled) {
+	if (ItemSeparators == enabled) {
+		return;
+	}
+	ItemSeparators = enabled;
+	for (const auto widget : QApplication::allWidgets()) {
+		if (const auto menu = dynamic_cast<Menu*>(widget)) {
+			menu->refreshItemSeparators();
+		}
+	}
+}
 
 Menu::Menu(QWidget *parent, const style::Menu &st)
 : RpWidget(parent)
@@ -41,7 +58,19 @@ void Menu::init() {
 
 	paintRequest(
 	) | rpl::on_next([=](const QRect &clip) {
-		QPainter(this).fillRect(clip, _st.itemBg);
+		auto painter = QPainter(this);
+		painter.fillRect(clip, _st.itemBg);
+		for (auto i = 1; i < _items.size(); ++i) {
+			if (const auto gap = itemGap(i)) {
+				const auto padding = _st.separator.padding;
+				painter.fillRect(
+					padding.left(),
+					_items[i]->y() - gap,
+					width() - padding.left() - padding.right(),
+					gap,
+					_st.separator.fg);
+			}
+		}
 	}, lifetime());
 
 	positionValue(
@@ -160,9 +189,24 @@ int Menu::recountWidth() const {
 			_st.widthMax);
 }
 
+int Menu::itemGap(int index) const {
+	return (ItemSeparators && index > 0
+		&& !_items[index - 1]->isSeparator()
+		&& !_items[index]->isSeparator())
+		? std::max(1, _st.separator.width)
+		: 0;
+}
+
+void Menu::refreshItemSeparators() {
+	resizeFromInner(width(), recountHeight());
+	update();
+}
+
 int Menu::recountHeight() const {
 	auto result = 0;
-	for (const auto &widget : _items) {
+	for (auto i = 0; i < _items.size(); ++i) {
+		result += itemGap(i);
+		const auto &widget = _items[i];
 		if (widget->y() != result) {
 			widget->move(0, result);
 		}
