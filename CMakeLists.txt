@@ -51,6 +51,7 @@ PRIVATE
     emoji_suggestions/emoji_autocomplete.json
 
     fonts/fonts.qrc
+    fonts/fallback_fonts.qrc
     qt_conf/win.qrc
 
     ui/accessible/ui_accessible_factory.cpp

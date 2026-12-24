@@ -1,0 +1,18 @@
+<RCC>
+  <qresource prefix="/gui/fallback_fonts">
+    <file>NotoSansArabic-Regular.ttf</file>
+    <file>NotoSansArmenian-Regular.ttf</file>
+    <file>NotoSansBamum-Regular.ttf</file>
+    <file>NotoSansBengali-Regular.ttf</file>
+    <file>NotoSansDevanagari-Regular.ttf</file>
+    <file>NotoSansEthiopic-Regular.ttf</file>
+    <file>NotoSansGeorgian-Regular.ttf</file>
+    <file>NotoSansHebrew-Regular.ttf</file>
+    <file>NotoSansMath-Regular.ttf</file>
+    <file>NotoSansSymbols2-Regular.ttf</file>
+    <file>NotoSansThai-Regular.ttf</file>
+  </qresource>
+  <qresource prefix="/licenses/noto">
+    <file>Noto-OFL.txt</file>
+  </qresource>
+</RCC>
