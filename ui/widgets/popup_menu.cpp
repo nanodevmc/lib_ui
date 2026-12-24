@@ -308,6 +308,8 @@ void PopupMenu::updateRoundingOverlay() {
 		_roundingOverlay.destroy();
 		return;
 	} else if (_roundingOverlay) {
+		_roundingOverlay->raise();
+		_roundingOverlay->update();
 		return;
 	}
 	_roundingOverlay.create(this);
@@ -841,7 +843,9 @@ void PopupMenu::setAdditionalMenuPadding(
 		|| _additionalMenuMargins != margins) {
 		_additionalMenuPadding = padding;
 		_additionalMenuMargins = margins;
-		_roundingOverlay.destroy();
+		if (_roundingOverlay) {
+			_roundingOverlay->update();
+		}
 	}
 }
 

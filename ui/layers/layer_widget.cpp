@@ -1010,7 +1010,11 @@ void LayerStackWidget::initChildLayer(LayerWidget *layer) {
 	layer->setClosedCallback([=] { closeLayer(layer); });
 	layer->setResizedCallback([=] { updateLayerBoxes(); });
 	Ui::SendPendingMoveResizeEvents(layer);
+	const auto weak = base::make_weak(layer);
 	layer->parentResized();
+	if (weak) {
+		Ui::SendPendingMoveResizeEvents(weak);
+	}
 }
 
 void LayerStackWidget::fixOrder() {
