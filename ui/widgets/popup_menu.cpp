@@ -326,8 +326,14 @@ void PopupMenu::updateRoundingOverlay() {
 		}
 		auto p = QPainter(_roundingOverlay.data());
 		auto hq = PainterHighQualityEnabler(p);
+		// DestinationIn multiplies the menu's alpha by the mask alpha. The mask
+		// must be fully opaque: using itemBg here made the whole menu
+		// translucent whenever itemBg had alpha < 255, even with
+		// transparency turned off.
 		p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
-		_roundRect.paint(p, _inner, RectPart::AllCorners);
+		p.setPen(Qt::NoPen);
+		p.setBrush(QColor(0, 0, 0, 255));
+		p.drawRoundedRect(QRectF(_inner), _radius, _radius);
 		if (!_grabbingForPanelAnimation) {
 			p.setCompositionMode(QPainter::CompositionMode_SourceOver);
 			_boxShadow.paint(p, _inner, _radius);
