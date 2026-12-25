@@ -105,12 +105,11 @@ void Action::paintBackground(QPainter &p, bool selected) {
 			selectionProgress());
 		return;
 	}
-	if (selected && _st.itemBgOver->c.alpha() < 255) {
-		p.fillRect(0, 0, width(), _height, _st.itemBg);
+	// Menu::init() has already painted itemBg under the items: painting
+	// it again would stack a translucent background on itself.
+	if (selected) {
+		p.fillRect(QRect(0, 0, width(), _height), _st.itemBgOver);
 	}
-	p.fillRect(
-		QRect(0, 0, width(), _height),
-		selected ? _st.itemBgOver : _st.itemBg);
 }
 
 void Action::paintText(QPainter &p) {
