@@ -26,6 +26,8 @@
 #include <QtGui/QtEvents>
 #include <QtGui/QCursor>
 #include <QtGui/QPainter>
+#include <QtGui/QPainterPath>
+#include <QtGui/QRegion>
 #include <QtGui/QScreen>
 #include <QtGui/QWindow>
 #include <QtWidgets/QApplication>
@@ -127,7 +129,6 @@ PopupMenu::PopupMenu(QWidget *parent, const style::PopupMenu &st)
 : RpWidget(parent)
 , _st(st)
 , _radius(RoundedLayers() ? std::max(_st.radius, 2 * st::boxRadius) : _st.radius)
-, _roundRect(_radius, _st.menu.itemBg)
 , _boxShadow(_st.shadow)
 , _scroll(this, st::defaultMultiSelect.scroll)
 , _menu(_scroll->setOwnedWidget(
@@ -300,47 +301,32 @@ void PopupMenu::validateCompositingSupport() {
 	Platform::SetWindowMargins(this, _margins);
 	_scroll->moveToLeft(_padding.left(), _padding.top());
 	handleMenuResize();
-	updateRoundingOverlay();
+	updateMenuMask();
 }
 
-void PopupMenu::updateRoundingOverlay() {
-	if (!_useTransparency) {
-		_roundingOverlay.destroy();
-		return;
-	} else if (_roundingOverlay) {
-		_roundingOverlay->raise();
-		_roundingOverlay->update();
+void PopupMenu::updateMenuMask() {
+	if (_inner.isEmpty()) {
 		return;
 	}
-	_roundingOverlay.create(this);
-
-	sizeValue(
-	) | rpl::on_next([=](QSize size) {
-		_roundingOverlay->setGeometry(QRect(QPoint(), size));
-	}, _roundingOverlay->lifetime());
-
-	_roundingOverlay->paintRequest(
-	) | rpl::on_next([=](QRect clip) {
-		if (_inner.isEmpty()) {
-			return;
+	const auto apply = [&](QWidget *widget) {
+		const auto bounds = _inner.translated(-widget->pos());
+		auto path = QPainterPath();
+		path.addRoundedRect(QRectF(bounds), _radius, _radius);
+		const auto mask = QRegion(path.toFillPolygon().toPolygon());
+		if (widget->mask() != mask) {
+			widget->setMask(mask);
 		}
-		auto p = QPainter(_roundingOverlay.data());
-		auto hq = PainterHighQualityEnabler(p);
-		// DestinationIn multiplies the menu's alpha by the mask alpha. The mask
-		// must be fully opaque: using itemBg here made the whole menu
-		// translucent whenever itemBg had alpha < 255, even with
-		// transparency turned off.
-		p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
-		p.setPen(Qt::NoPen);
-		p.setBrush(QColor(0, 0, 0, 255));
-		p.drawRoundedRect(QRectF(_inner), _radius, _radius);
-		if (!_grabbingForPanelAnimation) {
-			p.setCompositionMode(QPainter::CompositionMode_SourceOver);
-			_boxShadow.paint(p, _inner, _radius);
-		}
-	}, _roundingOverlay->lifetime());
-
-	_roundingOverlay->setAttribute(Qt::WA_TransparentForMouseEvents);
+	};
+	if (_switchState && _switchState->overlay) {
+		apply(_switchState->overlay.data());
+	} else {
+		apply(_scroll.data());
+	}
+	if (!_useTransparency) {
+		auto path = QPainterPath();
+		path.addRoundedRect(QRectF(rect()), _radius, _radius);
+		setMask(QRegion(path.toFillPolygon().toPolygon()));
+	}
 }
 
 void PopupMenu::handleMenuResize() {
@@ -364,6 +350,7 @@ void PopupMenu::handleMenuResize() {
 		resize(newSize);
 	}
 	_inner = rect().marginsRemoved(_padding);
+	updateMenuMask();
 }
 
 not_null<Menu::ItemBase*> PopupMenu::addAction(
@@ -489,7 +476,9 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
 }
 
 void PopupMenu::paintBg(QPainter &p) {
-	if (!_useTransparency) {
+	if (_useTransparency && !_grabbingForPanelAnimation) {
+		_boxShadow.paint(p, _inner, _radius);
+	} else if (!_useTransparency) {
 		p.fillRect(0, 0, width() - _padding.right(), _padding.top(), _st.shadowFallback);
 		p.fillRect(width() - _padding.right(), 0, _padding.right(), height() - _padding.bottom(), _st.shadowFallback);
 		p.fillRect(_padding.left(), height() - _padding.bottom(), width() - _padding.left(), _padding.bottom(), _st.shadowFallback);
@@ -849,9 +838,6 @@ void PopupMenu::setAdditionalMenuPadding(
 		|| _additionalMenuMargins != margins) {
 		_additionalMenuPadding = padding;
 		_additionalMenuMargins = margins;
-		if (_roundingOverlay) {
-			_roundingOverlay->update();
-		}
 	}
 }
 
@@ -1551,9 +1537,7 @@ void PopupMenu::swapStashed(SwitchDirection direction) {
 	raw->overlay->move(_padding.left(), _padding.top());
 	raw->overlay->resize(scrollWidth, oldScrollHeight);
 	raw->overlay->show();
-	if (_roundingOverlay) {
-		_roundingOverlay->raise();
-	}
+	updateMenuMask();
 
 	const auto scrollPadding = _st.scrollPadding;
 
@@ -1617,6 +1601,7 @@ void PopupMenu::startSwitchAnimation(
 			_padding.top(),
 			scrollWidth,
 			h);
+		updateMenuMask();
 		update();
 
 		if (!raw->animation.animating()) {

@@ -229,16 +229,14 @@ private:
 		QWidget *parentActionWidget,
 		TriggeredSource source);
 	void showPrepared(TriggeredSource source);
-	void updateRoundingOverlay();
+	void updateMenuMask();
 
 	const style::PopupMenu &_st;
 	const int _radius;
 
-	RoundRect _roundRect;
 	BoxShadow _boxShadow;
 	object_ptr<ScrollArea> _scroll;
 	not_null<Menu::Menu*> _menu;
-	object_ptr<RpWidget> _roundingOverlay = { nullptr };
 
 	base::flat_map<
 		not_null<Menu::ItemBase*>,
