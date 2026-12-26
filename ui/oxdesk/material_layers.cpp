@@ -41,8 +41,6 @@ void SetRoundedLayers(bool enabled) {
 
 void LayerWidget::updateRoundedMask() {
 	const auto parent = parentWidget();
-	const auto top = parent && (y() > 0);
-	const auto bottom = parent && (y() + height() < parent->height());
 	if (!RoundedLayers() || !parent || isWindow() || rect().isEmpty()
 		|| (geometry() == parent->rect())) {
 		if (_roundedMask) {
@@ -56,13 +54,6 @@ void LayerWidget::updateRoundedMask() {
 		std::min(width(), height()) / 2);
 	auto path = QPainterPath();
 	path.addRoundedRect(QRectF(rect()), radius, radius);
-	if (!top) {
-		path.addRect(QRectF(0, 0, width(), radius));
-	}
-	if (!bottom) {
-		path.addRect(QRectF(0, height() - radius, width(), radius));
-	}
-	path.setFillRule(Qt::WindingFill);
 	setMask(QRegion(path.toFillPolygon().toPolygon()));
 	_roundedMask = true;
 }
