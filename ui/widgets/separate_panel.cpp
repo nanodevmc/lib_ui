@@ -1486,6 +1486,11 @@ void SeparatePanel::paintEvent(QPaintEvent *e) {
 		Platform::SetForeignTransientParent(this, _transientParent);
 	}
 	auto p = QPainter(this);
+	if (_useTransparency) {
+		p.setCompositionMode(QPainter::CompositionMode_Source);
+		p.fillRect(e->rect(), Qt::transparent);
+		p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+	}
 	if (!_animationCache.isNull()) {
 		auto opacity = _opacityAnimation.value(_visible ? 1. : 0.);
 		if (!_opacityAnimation.animating()) {

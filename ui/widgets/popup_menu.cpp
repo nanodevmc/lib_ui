@@ -431,6 +431,11 @@ bool PopupMenu::empty() const {
 
 void PopupMenu::paintEvent(QPaintEvent *e) {
 	QPainter p(this);
+	if (_useTransparency) {
+		p.setCompositionMode(QPainter::CompositionMode_Source);
+		p.fillRect(e->rect(), Qt::transparent);
+		p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+	}
 
 	if (_a_show.animating()) {
 		const auto opacity = _a_opacity.value(_hiding ? 0. : 1.);
@@ -974,8 +979,10 @@ void PopupMenu::prepareShowAnimation() {
 	const auto pixelRatio = style::DevicePixelRatio();
 	_showAnimation = std::make_unique<PanelAnimation>(_st.animation, _origin);
 	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), panelRadius());
-	if (_useTransparency && panelRadius() > 0) {
-		_showAnimation->setCornerMasks(Images::CornersMask(panelRadius()));
+	if (_useTransparency) {
+		if (panelRadius() > 0) {
+			_showAnimation->setCornerMasks(Images::CornersMask(panelRadius()));
+		}
 	} else {
 		_showAnimation->setSkipShadow(true);
 	}
