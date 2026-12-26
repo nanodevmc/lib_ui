@@ -36,6 +36,9 @@
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
 #include <rhi/qrhi.h>
 #include <qpa/qplatformbackingstore.h>
+#if defined(Q_OS_WIN) && QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+#include <QtCore/QtAlgorithms>
+#endif // Q_OS_WIN && Qt >= 6.10
 #if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
 #include <QtGui/QOffscreenSurface>
 #include <QtGui/QSurfaceFormat>
@@ -272,6 +275,35 @@ constexpr auto kNvidiaNativeWaylandWsiSince = 545;
 #elif defined(Q_OS_WIN) // Q_OS_MACOS
 	auto params = QRhiD3D11InitParams();
 	rhi.reset(QRhi::create(QRhi::D3D11, &params, flags));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+	if (!rhi
+		&& !qEnvironmentVariableIsSet("QT_D3D_ADAPTER_INDEX")
+		&& !flags.testFlag(QRhi::PreferSoftwareRenderer)) {
+		const auto adapters = QRhi::enumerateAdapters(QRhi::D3D11, &params);
+		// Qt enumerates DXGI adapters in index order for both creation and
+		// enumeration. Index 0 was already tried by the default probe.
+		for (auto i = 1; i < adapters.size(); ++i) {
+			const auto adapter = adapters[i];
+			if (adapter->info().deviceType == QRhiDriverInfo::CpuDevice) {
+				continue;
+			}
+			rhi.reset(QRhi::create(QRhi::D3D11, &params, flags, nullptr, adapter));
+			if (rhi) {
+				// QRhiWidget must use the same adapter as the successful probe.
+				if (qputenv("QT_D3D_ADAPTER_INDEX", QByteArray::number(i))) {
+					LOG(("RHI: Recovered D3D11 on adapter %1.").arg(i));
+					break;
+				}
+				rhi.reset();
+			}
+		}
+		qDeleteAll(adapters);
+	}
+#endif // Qt >= 6.10
+	if (!rhi) {
+		LOG(("RHI: D3D11 unavailable, falling back to the legacy renderer."));
+		return {};
+	}
 #else // Q_OS_MACOS || Q_OS_WIN
 #if QT_CONFIG(vulkan)
 	if (OptionEnableVulkanRhi.relevant() && OptionEnableVulkanRhi.value()) {

@@ -19,6 +19,7 @@
 #include "base/event_filter.h"
 #include "base/integration.h"
 #include "base/invoke_queued.h"
+#include "base/qt_signal_producer.h"
 #include "base/debug_log.h"
 #include "styles/palette.h"
 #include "styles/style_widgets.h"
@@ -577,10 +578,19 @@ void WindowHelper::init() {
 			queueSizeConstraintsUpdate();
 		}
 	};
-	Ui::Connect(
-		window()->windowHandle(),
-		&QWindow::windowStateChanged,
-		handleStateChanged);
+	const auto stateChanges = window()->lifetime().make_state<rpl::lifetime>();
+	window()->winIdValue() | rpl::on_next([=](WId winId) {
+		stateChanges->destroy();
+		const auto handle = winId ? window()->windowHandle() : nullptr;
+		if (!handle) {
+			return;
+		}
+		base::qt_signal_producer(
+			handle,
+			&QWindow::windowStateChanged
+		) | rpl::on_next(handleStateChanged, *stateChanges);
+		handleStateChanged(handle->windowState());
+	}, window()->lifetime());
 
 	ActivateDirectManipulation(window());
 
@@ -787,7 +797,9 @@ bool WindowHelper::filterNativeEvent(
 				} else if (wParam == SIZE_MINIMIZED) {
 					state = Qt::WindowMinimized;
 				}
-				window()->windowHandle()->windowStateChanged(state);
+				if (const auto handle = window()->windowHandle()) {
+					handle->windowStateChanged(state);
+				}
 			}
 			updateMargins();
 			_title->refreshAdditionalPaddings(_handle);
