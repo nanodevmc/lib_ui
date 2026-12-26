@@ -128,7 +128,6 @@ struct PopupMenu::SubmenuAim {
 PopupMenu::PopupMenu(QWidget *parent, const style::PopupMenu &st)
 : RpWidget(parent)
 , _st(st)
-, _radius(RoundedLayers() ? std::max(_st.radius, 2 * st::boxRadius) : _st.radius)
 , _boxShadow(_st.shadow)
 , _scroll(this, st::defaultMultiSelect.scroll)
 , _menu(_scroll->setOwnedWidget(
@@ -304,6 +303,13 @@ void PopupMenu::validateCompositingSupport() {
 	updateMenuMask();
 }
 
+int PopupMenu::panelRadius() const {
+	const auto radius = RoundedLayers() ? RoundedLayerRadius() : _st.radius;
+	return _inner.isEmpty()
+		? radius
+		: std::min(radius, std::min(_inner.width(), _inner.height()) / 2);
+}
+
 void PopupMenu::updateMenuMask() {
 	if (_inner.isEmpty()) {
 		return;
@@ -311,7 +317,7 @@ void PopupMenu::updateMenuMask() {
 	const auto apply = [&](QWidget *widget) {
 		const auto bounds = _inner.translated(-widget->pos());
 		auto path = QPainterPath();
-		path.addRoundedRect(QRectF(bounds), _radius, _radius);
+		path.addRoundedRect(QRectF(bounds), panelRadius(), panelRadius());
 		const auto mask = QRegion(path.toFillPolygon().toPolygon());
 		if (widget->mask() != mask) {
 			widget->setMask(mask);
@@ -324,7 +330,7 @@ void PopupMenu::updateMenuMask() {
 	}
 	if (!_useTransparency) {
 		auto path = QPainterPath();
-		path.addRoundedRect(QRectF(rect()), _radius, _radius);
+		path.addRoundedRect(QRectF(rect()), panelRadius(), panelRadius());
 		setMask(QRegion(path.toFillPolygon().toPolygon()));
 	}
 }
@@ -477,7 +483,7 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
 
 void PopupMenu::paintBg(QPainter &p) {
 	if (_useTransparency && !_grabbingForPanelAnimation) {
-		_boxShadow.paint(p, _inner, _radius);
+		_boxShadow.paint(p, _inner, panelRadius());
 	} else if (!_useTransparency) {
 		p.fillRect(0, 0, width() - _padding.right(), _padding.top(), _st.shadowFallback);
 		p.fillRect(width() - _padding.right(), 0, _padding.right(), height() - _padding.bottom(), _st.shadowFallback);
@@ -967,9 +973,9 @@ void PopupMenu::prepareShowAnimation() {
 
 	const auto pixelRatio = style::DevicePixelRatio();
 	_showAnimation = std::make_unique<PanelAnimation>(_st.animation, _origin);
-	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), _radius);
-	if (_useTransparency) {
-		_showAnimation->setCornerMasks(Images::CornersMask(_radius));
+	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), panelRadius());
+	if (_useTransparency && panelRadius() > 0) {
+		_showAnimation->setCornerMasks(Images::CornersMask(panelRadius()));
 	} else {
 		_showAnimation->setSkipShadow(true);
 	}

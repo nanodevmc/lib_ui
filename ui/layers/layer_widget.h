@@ -91,6 +91,8 @@ public:
 };
 
 void SetRoundedLayers(bool enabled);
+void SetRoundedLayerRadius(int percent);
+[[nodiscard]] int RoundedLayerRadius();
 [[nodiscard]] bool RoundedLayers();
 
 class LayerWidget : public RpWidget {
@@ -156,7 +158,7 @@ protected:
 	}
 
 private:
-	friend void SetRoundedLayers(bool enabled);
+	friend void RefreshRoundedLayers();
 	void updateRoundedMask();
 	bool _roundedMask = false;
 	bool _closing = false;

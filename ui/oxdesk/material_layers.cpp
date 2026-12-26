@@ -1,4 +1,5 @@
 #include "ui/layers/layer_widget.h"
+#include "ui/widgets/popup_menu.h"
 #include "styles/style_layers.h"
 
 #include <QtGui/QtEvents>
@@ -12,6 +13,7 @@ namespace Ui {
 namespace {
 
 bool RoundedLayerPanels = false;
+int RoundedLayerPercent = 100;
 
 } // namespace
 
@@ -19,12 +21,33 @@ bool RoundedLayers() {
 	return RoundedLayerPanels;
 }
 
-void SetRoundedLayers(bool enabled) {
-	if (RoundedLayerPanels == enabled) {
-		return;
+void RefreshRoundedLayers();
+
+int RoundedLayerRadius() {
+	return (2 * st::boxRadius * RoundedLayerPercent) / 100;
+}
+
+void SetRoundedLayerRadius(int percent) {
+	percent = std::clamp(percent, 0, 100);
+	if (RoundedLayerPercent != percent) {
+		RoundedLayerPercent = percent;
+		RefreshRoundedLayers();
 	}
-	RoundedLayerPanels = enabled;
+}
+
+void SetRoundedLayers(bool enabled) {
+	if (RoundedLayerPanels != enabled) {
+		RoundedLayerPanels = enabled;
+		RefreshRoundedLayers();
+	}
+}
+
+void RefreshRoundedLayers() {
 	for (const auto widget : QApplication::allWidgets()) {
+		if (const auto popup = dynamic_cast<PopupMenu*>(widget)) {
+			popup->updateMenuMask();
+			popup->update();
+		}
 		if (const auto layer = dynamic_cast<LayerWidget*>(widget)) {
 			if (const auto parent = layer->parentWidget()) {
 				parent->update(layer->geometry());
@@ -50,7 +73,7 @@ void LayerWidget::updateRoundedMask() {
 		return;
 	}
 	const auto radius = std::min(
-		2 * st::boxRadius,
+		RoundedLayerRadius(),
 		std::min(width(), height()) / 2);
 	auto path = QPainterPath();
 	path.addRoundedRect(QRectF(rect()), radius, radius);

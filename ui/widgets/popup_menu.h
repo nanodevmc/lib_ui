@@ -229,10 +229,11 @@ private:
 		QWidget *parentActionWidget,
 		TriggeredSource source);
 	void showPrepared(TriggeredSource source);
+	friend void RefreshRoundedLayers();
 	void updateMenuMask();
+	[[nodiscard]] int panelRadius() const;
 
 	const style::PopupMenu &_st;
-	const int _radius;
 
 	BoxShadow _boxShadow;
 	object_ptr<ScrollArea> _scroll;
