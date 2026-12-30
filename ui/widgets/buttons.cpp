@@ -12,12 +12,19 @@
 #include "ui/image/image_prepare.h"
 #include "ui/text/text_utilities.h"
 #include "ui/widgets/checkbox.h"
+#include "ui/oxdesk/material_paint.h"
 #include "ui/painter.h"
 #include "ui/rect.h"
 #include "ui/qt_object_factory.h"
 #include "ui/round_rect.h"
 
+#include "styles/palette.h"
+#include "styles/style_basic.h"
+
 #include <QtGui/QtEvents>
+#include <QtGui/QLinearGradient>
+#include <QtGui/QBitmap>
+#include <QtWidgets/QApplication>
 
 namespace Ui {
 namespace {
@@ -74,7 +81,6 @@ LinkButton::LinkButton(
 
 void LinkButton::paintEvent(QPaintEvent *e) {
 	Painter p(this);
-
 	const auto &font = (isOver() ? _st.overFont : _st.font);
 	const auto pen = _textFgOverride.has_value()
 		? QPen(*_textFgOverride)
@@ -175,7 +181,9 @@ void RippleButton::paintRipple(
 
 void RippleButton::paintRipple(QPainter &p, int x, int y, const QColor *colorOverride) {
 	if (_ripple) {
-		_ripple->paint(p, x, y, width(), colorOverride);
+		auto color = colorOverride ? *colorOverride : st::windowFg->c;
+		color.setAlpha(std::min(color.alpha(), 24));
+		_ripple->paint(p, x, y, width(), &color);
 		if (_ripple->empty()) {
 			_ripple.reset();
 		}
@@ -630,12 +638,6 @@ void IconButton::setIconOverride(const style::icon *iconOverride, const style::i
 	update();
 }
 
-void IconButton::setIconPainter(
-		Fn<bool(QPainter &, QRect, QColor)> painter) {
-	_iconPainter = std::move(painter);
-	update();
-}
-
 void IconButton::setIconColorOverride(std::optional<QColor> colorOverride) {
 	_iconColorOverride = colorOverride;
 	update();
@@ -1006,7 +1008,9 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 	const auto paintOver = (isOver() || isDown()) && !isDisabled();
 	paintBg(p, e->rect(), paintOver);
 
-	paintRipple(p, 0, 0);
+	if (!MaterialDesign() || !MaterialSettings()) {
+		paintRipple(p, 0, 0);
+	}
 
 	const auto outerw = width();
 	paintText(p, paintOver, outerw);
@@ -1017,16 +1021,21 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 }
 
 void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
-	if (MaterialDesign()) {
-		p.fillRect(rect, _st.textBg);
-		if (over) {
-			auto hq = PainterHighQualityEnabler(p);
-			const auto pill = QRectF(this->rect()).adjusted(8., 2., -8., -2.);
-			const auto radius = std::min(12., pill.height() / 2.);
-			p.setPen(Qt::NoPen);
-			p.setBrush(_st.textBgOver);
-			p.drawRoundedRect(pill, radius, radius);
-		}
+	if (MaterialDesign() && MaterialSettings()) {
+		const auto expressive = MaterialExpressiveCards();
+		PaintMaterialSettingsBackground(p, {
+			.rect = this->rect(),
+			.inset = _padding.top() / 2.,
+			.radius = st::buttonRadius
+				+ ((_toggle || !expressive) ? 0 : st::lineWidth * 4),
+			.background = _st.textBg->c,
+			.over = over,
+			.expressive = expressive,
+		});
+		return;
+	}
+	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);
+}
 		return;
 	}
 	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);

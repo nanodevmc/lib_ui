@@ -54,9 +54,7 @@ public:
 	QAccessible::Role accessibilityRole() override {
 		return QAccessible::Role::PopupMenu;
 	}
-	Qt::FocusPolicy accessibilityFocusPolicy() override {
-		return Qt::ClickFocus;
-	}
+	Qt::FocusPolicy accessibilityFocusPolicy() override;
 	RpWidget *accessibilityParent() const override;
 
 	[[nodiscard]] const style::PopupMenu &st() const {
@@ -95,11 +93,13 @@ public:
 		not_null<Menu::ItemBase*> action,
 		const style::PopupMenu &st);
 	void removeSubmenu(not_null<Menu::ItemBase*> action);
+	bool showSubmenuFromKeyboard(not_null<Menu::ItemBase*> item);
 	void checkSubmenuShow();
 	bool empty() const;
 
 	void deleteOnHide(bool del);
 	void popup(const QPoint &p);
+	void popup(const QPoint &p, Menu::TriggeredSource source);
 	[[nodiscard]] static QPoint ConstrainToParentScreen(
 		not_null<PopupMenu*> menu,
 		QPoint globalPos);
@@ -226,23 +226,25 @@ private:
 	bool prepareGeometryFor(
 		const QPoint &p,
 		PopupMenu *parent,
-		QWidget *parentActionWidget);
+		QWidget *parentActionWidget,
+		TriggeredSource source);
 	void showPrepared(TriggeredSource source);
-	void updateRoundingOverlay();
+	friend void RefreshRoundedLayers();
+	void updateMenuMask();
+	[[nodiscard]] int panelRadius() const;
 
 	const style::PopupMenu &_st;
 
-	RoundRect _roundRect;
 	BoxShadow _boxShadow;
 	object_ptr<ScrollArea> _scroll;
 	not_null<Menu::Menu*> _menu;
-	object_ptr<RpWidget> _roundingOverlay = { nullptr };
 
 	base::flat_map<
 		not_null<Menu::ItemBase*>,
 		base::unique_qptr<PopupMenu>> _submenus;
 
 	PopupMenu *_parent = nullptr;
+	QPointer<Menu::ItemBase> _owningAction;
 
 	QRect _inner;
 	QMargins _padding;

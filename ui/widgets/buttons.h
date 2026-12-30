@@ -12,6 +12,8 @@
 #include "ui/text/text.h"
 #include "styles/style_widgets.h"
 
+#include <QtGui/QRegion>
+
 #include <cstddef>
 #include <memory>
 

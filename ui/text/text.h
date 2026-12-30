@@ -6,12 +6,15 @@
 //
 #pragma once
 
-#include "ui/ui_fixed.h"
+#ifndef DESKTOP_APP_UI_TEXT_TEXT_H
+#define DESKTOP_APP_UI_TEXT_TEXT_H
 
-#include "ui/text/text_entity.h"
-#include "ui/click_handler.h"
 #include "base/flags.h"
 #include "ui/style/style_core_types.h"
+#include "ui/text/text_entity.h"
+#include "ui/text/text_quote.h"
+#include "ui/click_handler.h"
+#include "ui/ui_fixed.h"
 
 #include <crl/crl_time.h>
 
@@ -26,7 +29,6 @@ enum class type : uchar;
 namespace style {
 struct TextStyle;
 struct TextPalette;
-struct QuoteStyle;
 } // namespace style
 
 namespace Ui {
@@ -79,6 +81,7 @@ static constexpr TextSelection AllTextSelection = { 0, 0xFFFF };
 
 namespace Ui::Text {
 
+class String;
 class CustomEmoji;
 class AbstractBlock;
 class Block;
@@ -169,6 +172,38 @@ private:
 
 };
 
+// Owned by one caller and used only on the thread that paints with it.
+class LayoutCache final {
+public:
+	LayoutCache();
+	~LayoutCache();
+
+	[[nodiscard]] bool empty() const;
+	void clear();
+
+private:
+	friend class Renderer;
+
+	struct Line;
+	struct Identity {
+		float64 ratio = 0.;
+		const String *string = nullptr;
+		style::font font;
+		uint layoutId = 0;
+		int availableWidth = 0;
+		bool rtl = false;
+
+		friend inline bool operator==(
+			const Identity &,
+			const Identity &) = default;
+	};
+
+	std::vector<std::unique_ptr<Line>> _lines;
+	base::flat_map<int, std::shared_ptr<void>> _paragraphs;
+	Identity _identity;
+
+};
+
 struct SpecialColor {
 	const QPen *pen = nullptr;
 	const QPen *penSelected = nullptr;
@@ -207,45 +242,6 @@ struct LinePostprocess {
 	int elisionRemoveFromEnd,
 	bool elisionBreakEverywhere);
 
-constexpr auto kMaxQuoteOutlines = 3;
-
-struct QuotePaintCache {
-	QImage corners;
-	QImage outline;
-	QImage expand;
-	QImage collapse;
-	mutable QImage bottomCorner;
-	mutable QImage bottomRounding;
-	mutable QImage collapsedLine;
-
-	std::array<QColor, kMaxQuoteOutlines> outlinesCached;
-	QColor headerCached;
-	QColor bgCached;
-	QColor iconCached;
-
-	std::array<QColor, kMaxQuoteOutlines> outlines;
-	QColor header;
-	QColor bg;
-	QColor icon;
-};
-
-void ValidateQuotePaintCache(
-	QuotePaintCache &cache,
-	const style::QuoteStyle &st);
-
-struct SkipBlockPaintParts {
-	uint32 skippedTop : 29 = 0;
-	uint32 skipBottom : 1 = 0;
-	uint32 expandIcon : 1 = 0;
-	uint32 collapseIcon : 1 = 0;
-};
-void FillQuotePaint(
-	QPainter &p,
-	QRect rect,
-	const QuotePaintCache &cache,
-	const style::QuoteStyle &st,
-	SkipBlockPaintParts parts = {});
-
 struct HighlightInfoRequest {
 	TextSelection range;
 	QRect interpolateTo;
@@ -264,6 +260,12 @@ struct HighlightRectsRequest {
 struct LetterRect {
 	TextSelection range;
 	QRect rect;
+};
+
+struct ProgressPens {
+	TextSelection range;
+	const QPen *current = nullptr;
+	const QPen *future = nullptr;
 };
 
 struct PaintContext {
@@ -286,6 +288,7 @@ struct PaintContext {
 
 	bool fullWidthSelection = true;
 	TextSelection selection;
+	ProgressPens progress;
 
 	HighlightInfoRequest *highlight = nullptr;
 
@@ -297,6 +300,9 @@ struct PaintContext {
 	bool elisionMiddle = false;
 	bool useFullWidth = false; // !(width = min(availableWidth, maxWidth()))
 	const LinePostprocess *linePostprocess = nullptr;
+	// Kept by the emoji. Return false to use its original repaint callback.
+	Fn<bool(QRect)> repaintEmoji;
+	LayoutCache *layoutCache = nullptr;
 };
 
 class String {
@@ -644,3 +650,5 @@ inline TextSelection shiftSelection(TextSelection selection, const Ui::Text::Str
 inline TextSelection unshiftSelection(TextSelection selection, const Ui::Text::String &byText) {
 	return unshiftSelection(selection, byText.length());
 }
+
+#endif // DESKTOP_APP_UI_TEXT_TEXT_H

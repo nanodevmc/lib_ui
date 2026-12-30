@@ -9,8 +9,11 @@
 #include "base/invoke_queued.h"
 #include "ui/effects/ripple_animation.h"
 #include "ui/painter.h"
+#include "ui/oxdesk/material_paint.h"
+#include "ui/widgets/checkbox.h"
 
 #include <QAction>
+#include <QtGui/QPainterPath>
 #include <QtGui/QtEvents>
 
 namespace Ui::Menu {
@@ -90,32 +93,23 @@ void Action::setHasSubmenu(bool value) {
 	}
 }
 
-int Action::accessibilityChildCount() const {
-	return hasSubmenu() ? 1 : -1;
-}
-
-QAccessible::Role Action::accessibilityChildRole() const {
-	return QAccessible::PopupMenu;
-}
-
-QAccessible::State Action::accessibilityChildState(int index) const {
-	QAccessible::State state;
-	state.invisible = 1;
-	return state;
-}
-
 void Action::paintEvent(QPaintEvent *e) {
 	Painter p(this);
 	paint(p);
 }
 
 void Action::paintBackground(QPainter &p, bool selected) {
-	if (selected && _st.itemBgOver->c.alpha() < 255) {
-		p.fillRect(0, 0, width(), _height, _st.itemBg);
+	if (MaterialDesign() && MaterialMenus()) {
+		PaintMaterialMenuBackground(p, QRect(0, 0, width(), _height),
+			_st.itemPadding.top(), _st.itemBgOver->c,
+			selectionProgress());
+		return;
 	}
-	p.fillRect(
-		QRect(0, 0, width(), _height),
-		selected ? _st.itemBgOver : _st.itemBg);
+	// Menu::init() has already painted itemBg under the items: painting
+	// it again would stack a translucent background on itself.
+	if (selected) {
+		p.fillRect(QRect(0, 0, width(), _height), _st.itemBgOver);
+	}
 }
 
 void Action::paintText(Painter &p) {
@@ -132,7 +126,17 @@ void Action::paint(Painter &p) {
 	const auto selected = isSelected();
 	paintBackground(p, selected);
 	if (enabled) {
-		RippleButton::paintRipple(p, 0, 0);
+		if (MaterialDesign() && MaterialMenus()) {
+			const auto item = MaterialMenuItemRect(QRect(0, 0, width(), _height), _st.itemPadding.top());
+			auto clip = QPainterPath();
+			clip.addRoundedRect(item, item.height() / 2., item.height() / 2.);
+			p.save();
+			p.setClipPath(clip, Qt::IntersectClip);
+			RippleButton::paintRipple(p, 0, 0);
+			p.restore();
+		} else {
+			RippleButton::paintRipple(p, 0, 0);
+		}
 	}
 	if (const auto icon = (selected ? _iconOver : _icon)) {
 		const auto color = selected
@@ -259,19 +263,6 @@ void Action::setIcon(
 		const style::icon *iconOver) {
 	_icon = icon;
 	_iconOver = iconOver ? iconOver : icon;
-	update();
-}
-
-void Action::setIconPainter(
-		Fn<bool(QPainter &, QRect, QColor)> painter,
-		rpl::producer<> changes) {
-	_iconPainterLifetime.destroy();
-	_iconPainter = std::move(painter);
-	if (changes) {
-		std::move(changes) | rpl::on_next([=] {
-			update();
-		}, _iconPainterLifetime);
-	}
 	update();
 }
 

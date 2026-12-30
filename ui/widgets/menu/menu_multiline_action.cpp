@@ -7,6 +7,11 @@
 #include "ui/widgets/menu/menu_multiline_action.h"
 
 #include "ui/widgets/labels.h"
+#include "ui/oxdesk/material_paint.h"
+#include "ui/widgets/checkbox.h"
+#include "ui/painter.h"
+
+#include <QtGui/QPainterPath>
 
 namespace Ui::Menu {
 
@@ -72,8 +77,25 @@ int MultilineAction::contentHeight() const {
 void MultilineAction::paintEvent(QPaintEvent *e) {
 	auto p = QPainter(this);
 	const auto selected = isSelected();
-	p.fillRect(rect(), selected ? _st.itemBgOver : _st.itemBg);
-	RippleButton::paintRipple(p, 0, 0);
+	if (MaterialDesign() && MaterialMenus()) {
+		PaintMaterialMenuBackground(p, rect(), _st.itemPadding.top(),
+			_st.itemBgOver->c, selectionProgress());
+	} else {
+		if (selected) {
+			p.fillRect(rect(), _st.itemBgOver);
+		}
+	}
+	if (MaterialDesign() && MaterialMenus()) {
+		const auto item = MaterialMenuItemRect(rect(), _st.itemPadding.top());
+		auto clip = QPainterPath();
+		clip.addRoundedRect(item, item.height() / 2., item.height() / 2.);
+		p.save();
+		p.setClipPath(clip, Qt::IntersectClip);
+		RippleButton::paintRipple(p, 0, 0);
+		p.restore();
+	} else {
+		RippleButton::paintRipple(p, 0, 0);
+	}
 	if (const auto icon = (selected ? _iconOver : _icon)) {
 		icon->paint(p, _st.itemIconPosition, width());
 	}

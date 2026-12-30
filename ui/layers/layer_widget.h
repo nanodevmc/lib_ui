@@ -90,6 +90,11 @@ public:
 
 };
 
+void SetRoundedLayers(bool enabled);
+void SetRoundedLayerRadius(int percent);
+[[nodiscard]] int RoundedLayerRadius();
+[[nodiscard]] bool RoundedLayers();
+
 class LayerWidget : public RpWidget {
 public:
 	using RpWidget::RpWidget;
@@ -141,6 +146,7 @@ public:
 	}
 
 protected:
+	bool eventHook(QEvent *event) override;
 	void mousePressEvent(QMouseEvent *e) override;
 	void resizeEvent(QResizeEvent *e) override;
 	bool focusNextPrevChild(bool next) override;
@@ -152,6 +158,9 @@ protected:
 	}
 
 private:
+	friend void RefreshRoundedLayers();
+	void updateRoundedMask();
+	bool _roundedMask = false;
 	bool _closing = false;
 	Fn<void()> _closedCallback;
 	Fn<void()> _resizedCallback;

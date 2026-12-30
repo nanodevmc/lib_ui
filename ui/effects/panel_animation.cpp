@@ -308,6 +308,14 @@ void PanelAnimation::setAlphaDuration() {
 
 void PanelAnimation::start() {
 	Assert(!_finalImage.isNull());
+	if (_startWidth >= 0) {
+		_startWidth = std::max({ _startWidth, _topLeft.width, _topRight.width,
+			_bottomLeft.width, _bottomRight.width });
+	}
+	if (_startHeight >= 0) {
+		_startHeight = std::max({ _startHeight, _topLeft.height, _topRight.height,
+			_bottomLeft.height, _bottomRight.height });
+	}
 	RoundShadowAnimation::start(_finalWidth, _finalHeight, _finalImage.devicePixelRatio());
 	auto checkCorner = [this](const Corner &corner) {
 		if (!corner.valid()) return;

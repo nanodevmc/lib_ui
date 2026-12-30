@@ -9,13 +9,14 @@
 #include "ui/ui_utility.h"
 #include "ui/integration.h"
 
+
 #include <QtGui/QtEvents>
+
 
 #include <rpl/filter.h>
 #include <rpl/mappers.h>
 
 namespace Ui {
-
 AbstractButton::AbstractButton(QWidget *parent) : RpWidget(parent) {
 	setMouseTracking(true);
 
@@ -23,6 +24,16 @@ AbstractButton::AbstractButton(QWidget *parent) : RpWidget(parent) {
 	shownValue()
 		| rpl::filter(_1 == false)
 		| rpl::on_next([this] { clearState(); }, lifetime());
+}
+
+void AbstractButton::focusInEvent(QFocusEvent *e) {
+	RpWidget::focusInEvent(e);
+	update();
+}
+
+void AbstractButton::focusOutEvent(QFocusEvent *e) {
+	RpWidget::focusOutEvent(e);
+	update();
 }
 
 void AbstractButton::leaveEventHook(QEvent *e) {

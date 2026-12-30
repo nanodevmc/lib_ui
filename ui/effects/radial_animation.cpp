@@ -4,10 +4,12 @@
 // For license and copyright information please follow this link:
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
+#include "ui/oxdesk/material_paint.h"
 #include "ui/effects/radial_animation.h"
 
 #include "ui/arc_angles.h"
 #include "ui/painter.h"
+#include "ui/widgets/checkbox.h"
 #include "styles/style_widgets.h"
 
 namespace Ui {
@@ -94,6 +96,9 @@ void RadialAnimation::draw(
 
 	{
 		PainterHighQualityEnabler hq(p);
+		if (MaterialDesign() && MaterialExpressiveCards()) {
+			PaintMaterialRadialTrack(p, inner, pen);
+		}
 		p.drawArc(inner, state.arcFrom, state.arcLength);
 	}
 

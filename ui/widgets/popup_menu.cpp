@@ -5,6 +5,8 @@
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
 #include "ui/widgets/popup_menu.h"
+#include "ui/layers/layer_widget.h"
+#include "styles/style_layers.h"
 
 #include "base/platform/base_platform_info.h"
 #include "base/invoke_queued.h"
@@ -24,6 +26,8 @@
 #include <QtGui/QtEvents>
 #include <QtGui/QCursor>
 #include <QtGui/QPainter>
+#include <QtGui/QPainterPath>
+#include <QtGui/QRegion>
 #include <QtGui/QScreen>
 #include <QtGui/QWindow>
 #include <QtWidgets/QApplication>
@@ -92,6 +96,23 @@ void RestoreChildren(const std::vector<ChildState> &states) {
 	}
 }
 
+void RestoreSelectedFocus(not_null<PopupMenu*> popup) {
+	if (!ScreenReaderModeActive()
+		|| QApplication::activePopupWidget() != popup.get()) {
+		return;
+	}
+	// setFocus() on a row hidden by the show animation remembers it on the
+	// popup, but Qt only grants application focus once the row is visible.
+	const auto item = popup->menu()->findSelectedAction();
+	if (item
+		&& item == popup->focusWidget()
+		&& item->lastTriggeredSource() == Menu::TriggeredSource::Keyboard
+		&& item->focusPolicy() != Qt::NoFocus
+		&& item->isVisible()) {
+		item->setFocus(Qt::PopupFocusReason);
+	}
+}
+
 } // namespace
 
 struct PopupMenu::SubmenuAim {
@@ -107,7 +128,6 @@ struct PopupMenu::SubmenuAim {
 PopupMenu::PopupMenu(QWidget *parent, const style::PopupMenu &st)
 : RpWidget(parent)
 , _st(st)
-, _roundRect(_st.radius, _st.menu.itemBg)
 , _boxShadow(_st.shadow)
 , _scroll(this, st::defaultMultiSelect.scroll)
 , _menu(_scroll->setOwnedWidget(
@@ -171,6 +191,22 @@ void PopupMenu::init() {
 		setAttribute(Qt::WA_TranslucentBackground, false);
 		setAttribute(Qt::WA_OpaquePaintEvent, true);
 	}
+
+	// Register with FocusManager before a focused row can suppress ClickFocus.
+	QAccessible::queryAccessibleInterface(this);
+	const auto connection = QObject::connect(
+		qApp,
+		&QApplication::focusChanged,
+		this,
+		[=] {
+		const auto policy = ScreenReaderModeActive()
+			? accessibilityFocusPolicy()
+			: Qt::NoFocus;
+		if (focusPolicy() != policy) {
+			setFocusPolicy(policy);
+		}
+	});
+	lifetime().add([=] { QObject::disconnect(connection); });
 }
 
 not_null<PopupMenu*> PopupMenu::ensureSubmenu(
@@ -193,12 +229,22 @@ not_null<PopupMenu*> PopupMenu::attachSubmenu(
 	const auto raw = submenu.get();
 	_submenus.emplace(item, std::move(submenu));
 	raw->deleteOnHide(false);
+	raw->_owningAction = item.get();
+	raw->shownValue(
+	) | rpl::skip(1) | rpl::on_next([=] {
+		if (const auto owner = raw->_owningAction.data()) {
+			owner->accessibilityStateChanged({
+				.collapsed = true,
+				.expanded = true,
+			});
+		}
+	}, raw->lifetime());
 	connect(
 		item.get(),
 		&QObject::destroyed,
 		raw,
 		[=] { _submenus.take(item); });
-	item->setHasSubmenu(true);
+	item->setSubmenu(raw);
 	return raw;
 }
 
@@ -207,9 +253,13 @@ void PopupMenu::removeSubmenu(not_null<Menu::ItemBase*> action) {
 	if (!menu) {
 		return;
 	}
-	action->setHasSubmenu(false);
-	if (menu->get() == _activeSubmenu) {
-		base::take(_activeSubmenu)->hideMenu(true);
+	const auto active = (menu->get() == _activeSubmenu)
+		? base::take(_activeSubmenu)
+		: QPointer<PopupMenu>();
+	(*menu)->_owningAction = nullptr;
+	action->setSubmenu(nullptr);
+	if (active) {
+		active->hideMenu(true);
 	}
 }
 
@@ -218,9 +268,12 @@ void PopupMenu::checkSubmenuShow() {
 		return;
 	} else if (const auto item = _menu->findSelectedAction()) {
 		if (item->lastTriggeredSource() == Menu::TriggeredSource::Mouse) {
-			if (_submenus.contains(item)) {
-				item->setClicked(Menu::TriggeredSource::Mouse);
-			}
+			// Not setClicked(): the item may act on its own clicks.
+			popupSubmenuFromAction({
+				.action = item,
+				.actionTop = item->y(),
+				.source = Menu::TriggeredSource::Mouse,
+			});
 		}
 	}
 }
@@ -247,39 +300,39 @@ void PopupMenu::validateCompositingSupport() {
 	Platform::SetWindowMargins(this, _margins);
 	_scroll->moveToLeft(_padding.left(), _padding.top());
 	handleMenuResize();
-	updateRoundingOverlay();
+	updateMenuMask();
 }
 
-void PopupMenu::updateRoundingOverlay() {
-	if (!_useTransparency) {
-		_roundingOverlay.destroy();
-		return;
-	} else if (_roundingOverlay) {
+int PopupMenu::panelRadius() const {
+	const auto radius = RoundedLayers() ? RoundedLayerRadius() : _st.radius;
+	return _inner.isEmpty()
+		? radius
+		: std::min(radius, std::min(_inner.width(), _inner.height()) / 2);
+}
+
+void PopupMenu::updateMenuMask() {
+	if (_inner.isEmpty()) {
 		return;
 	}
-	_roundingOverlay.create(this);
-
-	sizeValue(
-	) | rpl::on_next([=](QSize size) {
-		_roundingOverlay->setGeometry(QRect(QPoint(), size));
-	}, _roundingOverlay->lifetime());
-
-	_roundingOverlay->paintRequest(
-	) | rpl::on_next([=](QRect clip) {
-		if (_inner.isEmpty()) {
-			return;
+	const auto apply = [&](QWidget *widget) {
+		const auto bounds = _inner.translated(-widget->pos());
+		auto path = QPainterPath();
+		path.addRoundedRect(QRectF(bounds), panelRadius(), panelRadius());
+		const auto mask = QRegion(path.toFillPolygon().toPolygon());
+		if (widget->mask() != mask) {
+			widget->setMask(mask);
 		}
-		auto p = QPainter(_roundingOverlay.data());
-		auto hq = PainterHighQualityEnabler(p);
-		p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
-		_roundRect.paint(p, _inner, RectPart::AllCorners);
-		if (!_grabbingForPanelAnimation) {
-			p.setCompositionMode(QPainter::CompositionMode_SourceOver);
-			_boxShadow.paint(p, _inner, _st.radius);
-		}
-	}, _roundingOverlay->lifetime());
-
-	_roundingOverlay->setAttribute(Qt::WA_TransparentForMouseEvents);
+	};
+	if (_switchState && _switchState->overlay) {
+		apply(_switchState->overlay.data());
+	} else {
+		apply(_scroll.data());
+	}
+	if (!_useTransparency) {
+		auto path = QPainterPath();
+		path.addRoundedRect(QRectF(rect()), panelRadius(), panelRadius());
+		setMask(QRegion(path.toFillPolygon().toPolygon()));
+	}
 }
 
 void PopupMenu::handleMenuResize() {
@@ -303,6 +356,7 @@ void PopupMenu::handleMenuResize() {
 		resize(newSize);
 	}
 	_inner = rect().marginsRemoved(_padding);
+	updateMenuMask();
 }
 
 not_null<Menu::ItemBase*> PopupMenu::addAction(
@@ -377,6 +431,11 @@ bool PopupMenu::empty() const {
 
 void PopupMenu::paintEvent(QPaintEvent *e) {
 	QPainter p(this);
+	if (_useTransparency) {
+		p.setCompositionMode(QPainter::CompositionMode_Source);
+		p.fillRect(e->rect(), Qt::transparent);
+		p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+	}
 
 	if (_a_show.animating()) {
 		const auto opacity = _a_opacity.value(_hiding ? 0. : 1.);
@@ -408,9 +467,19 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
 		_showAnimation.reset();
 		_showStateChanges.fire({});
 		PostponeCall(this, [=] {
+			const auto weak = base::make_weak(this);
 			showChildren();
+			if (!weak) {
+				return;
+			}
 			_animatePhase = AnimatePhase::Shown;
+			if (!weak) {
+				return;
+			}
 			Platform::AcceptAllMouseInput(this);
+			if (weak && !_hiding && !_activeSubmenu) {
+				RestoreSelectedFocus(this);
+			}
 		});
 	} else {
 		paintBg(p);
@@ -418,7 +487,9 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
 }
 
 void PopupMenu::paintBg(QPainter &p) {
-	if (!_useTransparency) {
+	if (_useTransparency && !_grabbingForPanelAnimation) {
+		_boxShadow.paint(p, _inner, panelRadius());
+	} else if (!_useTransparency) {
 		p.fillRect(0, 0, width() - _padding.right(), _padding.top(), _st.shadowFallback);
 		p.fillRect(width() - _padding.right(), 0, _padding.right(), height() - _padding.bottom(), _st.shadowFallback);
 		p.fillRect(_padding.left(), height() - _padding.bottom(), width() - _padding.left(), _padding.bottom(), _st.shadowFallback);
@@ -544,6 +615,19 @@ void PopupMenu::handleTriggered(const Menu::CallbackData &data) {
 	}
 }
 
+bool PopupMenu::showSubmenuFromKeyboard(
+		not_null<Menu::ItemBase*> item) {
+	if (!item->isEnabled() || item->isDisabled()) {
+		return false;
+	}
+	// Opening a submenu must not trigger the item's own click handlers.
+	return popupSubmenuFromAction({
+		.action = item,
+		.actionTop = item->y(),
+		.source = Menu::TriggeredSource::Keyboard,
+	});
+}
+
 bool PopupMenu::popupSubmenuFromAction(const Menu::CallbackData &data) {
 	if (!data.action) {
 		return false;
@@ -578,7 +662,8 @@ void PopupMenu::popupSubmenu(
 		if (_activeSubmenu->prepareGeometryFor(
 				geometry().topLeft() + p,
 				this,
-				action)) {
+				action,
+				source)) {
 			// showPrepared() reaches the platform window, deep enough for
 			// the owner to destroy us from inside it.
 			const auto weak = base::make_weak(this);
@@ -606,6 +691,9 @@ void PopupMenu::forwardKeyPress(not_null<QKeyEvent*> e) {
 bool PopupMenu::handleKeyPress(int key) {
 	// Keyboard takes over, pending mouse aim must not switch items.
 	clearSubmenuAim();
+	for (auto menu = this; menu; menu = menu->_parent) {
+		menu->_menu->setInputSource(TriggeredSource::Keyboard);
+	}
 	if (_activeSubmenu) {
 		_activeSubmenu->handleKeyPress(key);
 		return true;
@@ -619,9 +707,7 @@ bool PopupMenu::handleKeyPress(int key) {
 		}
 	} else if (key == (style::RightToLeft() ? Qt::Key_Left : Qt::Key_Right)) {
 		if (const auto item = _menu->findSelectedAction()) {
-			if (_submenus.contains(item)) {
-				item->setClicked(Menu::TriggeredSource::Keyboard);
-			}
+			return showSubmenuFromKeyboard(item);
 		}
 	}
 	return false;
@@ -763,7 +849,6 @@ void PopupMenu::setAdditionalMenuPadding(
 		|| _additionalMenuMargins != margins) {
 		_additionalMenuPadding = padding;
 		_additionalMenuMargins = margins;
-		_roundingOverlay.destroy();
 	}
 }
 
@@ -893,9 +978,11 @@ void PopupMenu::prepareShowAnimation() {
 
 	const auto pixelRatio = style::DevicePixelRatio();
 	_showAnimation = std::make_unique<PanelAnimation>(_st.animation, _origin);
-	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), _st.radius);
+	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), panelRadius());
 	if (_useTransparency) {
-		_showAnimation->setCornerMasks(Images::CornersMask(_st.radius));
+		if (panelRadius() > 0) {
+			_showAnimation->setCornerMasks(Images::CornersMask(panelRadius()));
+		}
 	} else {
 		_showAnimation->setSkipShadow(true);
 	}
@@ -937,8 +1024,15 @@ void PopupMenu::opacityAnimationCallback() {
 		if (_hiding) {
 			hideFinished();
 		} else {
+			const auto weak = base::make_weak(this);
 			showChildren();
+			if (!weak) {
+				return;
+			}
 			_animatePhase = AnimatePhase::Shown;
+			if (weak && !_hiding && !_activeSubmenu) {
+				RestoreSelectedFocus(this);
+			}
 		}
 	}
 }
@@ -956,7 +1050,6 @@ QImage PopupMenu::grabForPanelAnimation() {
 	{
 		QPainter p(&result);
 		_grabbingForPanelAnimation = true;
-		p.fillRect(_inner, _st.menu.itemBg);
 		for (const auto child : children()) {
 			if (const auto widget = qobject_cast<QWidget*>(child)) {
 				// Submenus are windows of their own, they are not a part
@@ -993,8 +1086,12 @@ QPoint PopupMenu::ConstrainToParentScreen(
 }
 
 void PopupMenu::popup(const QPoint &p) {
-	if (!empty() && prepareGeometryFor(p)) {
-		popupPrepared();
+	popup(p, TriggeredSource::Mouse);
+}
+
+void PopupMenu::popup(const QPoint &p, TriggeredSource source) {
+	if (!empty() && prepareGeometryFor(p, nullptr, nullptr, source)) {
+		showPrepared(source);
 		return;
 	}
 	_hiding = false;
@@ -1050,13 +1147,15 @@ rpl::producer<PopupMenu::ShowState> PopupMenu::showStateValue() const {
 }
 
 bool PopupMenu::prepareGeometryFor(const QPoint &p) {
-	return prepareGeometryFor(p, nullptr, nullptr);
+	return prepareGeometryFor(p, nullptr, nullptr, TriggeredSource::Mouse);
 }
 
 bool PopupMenu::prepareGeometryFor(
 		const QPoint &p,
 		PopupMenu *parent,
-		QWidget *parentActionWidget) {
+		QWidget *parentActionWidget,
+		TriggeredSource source) {
+	_menu->setInputSource(source);
 	if (_clearLastSeparator) {
 		_menu->clearLastSeparator();
 		for (const auto &[action, submenu] : _submenus) {
@@ -1222,6 +1321,9 @@ void PopupMenu::showPrepared(TriggeredSource source) {
 	activateWindow();
 	if (Ui::ScreenReaderModeActive()) {
 		_menu->setShowSource(TriggeredSource::Keyboard);
+		if (weak && !_hiding && !_activeSubmenu) {
+			RestoreSelectedFocus(this);
+		}
 	} else {
 		_menu->setShowSource(source);
 	}
@@ -1448,9 +1550,7 @@ void PopupMenu::swapStashed(SwitchDirection direction) {
 	raw->overlay->move(_padding.left(), _padding.top());
 	raw->overlay->resize(scrollWidth, oldScrollHeight);
 	raw->overlay->show();
-	if (_roundingOverlay) {
-		_roundingOverlay->raise();
-	}
+	updateMenuMask();
 
 	const auto scrollPadding = _st.scrollPadding;
 
@@ -1514,6 +1614,7 @@ void PopupMenu::startSwitchAnimation(
 			_padding.top(),
 			scrollWidth,
 			h);
+		updateMenuMask();
 		update();
 
 		if (!raw->animation.animating()) {
@@ -1550,8 +1651,21 @@ int PopupMenu::computePositionShift(int targetScrollHeight) const {
 	return targetY - y();
 }
 
+Qt::FocusPolicy PopupMenu::accessibilityFocusPolicy() {
+	// A click on a disabled row would otherwise move focus to the popup.
+	const auto focus = QApplication::focusWidget();
+	const auto onRow = focus
+		&& focus->window() == this
+		&& dynamic_cast<Menu::ItemBase*>(focus);
+	return onRow
+		? Qt::NoFocus
+		: Qt::ClickFocus;
+}
+
 RpWidget *PopupMenu::accessibilityParent() const {
-	return qobject_cast<RpWidget*>(parentWidget());
+	return _owningAction
+		? _owningAction.data()
+		: qobject_cast<RpWidget*>(parentWidget());
 }
 
 PopupMenu::~PopupMenu() {

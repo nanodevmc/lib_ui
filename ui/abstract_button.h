@@ -10,7 +10,17 @@
 #include "ui/rp_widget.h"
 #include "base/flags.h"
 
+class QPainter;
+
 namespace Ui {
+
+void PaintMaterialStateLayer(
+	QPainter &p,
+	const QRect &rect,
+	bool over,
+	bool down,
+	int radius,
+	bool focused = false);
 
 class AbstractButton : public RpWidget {
 public:
@@ -89,6 +99,8 @@ public:
 	void accessibilityDoAction(const QString &name) override;
 
 protected:
+	void focusInEvent(QFocusEvent *e) override;
+	void focusOutEvent(QFocusEvent *e) override;
 	void enterEventHook(QEnterEvent *e) override;
 	void leaveEventHook(QEvent *e) override;
 	void mousePressEvent(QMouseEvent *e) override;

@@ -34,6 +34,7 @@ void style_InitFontsResource() {
 
 #else // Q_OS_MACOS
 
+	Q_INIT_RESOURCE(fallback_fonts);
 #ifndef LIB_UI_USE_PACKAGED_FONTS
 	Q_INIT_RESOURCE(fonts);
 #endif // !LIB_UI_USE_PACKAGED_FONTS
@@ -120,6 +121,32 @@ bool LoadCustomFont(const QString &filePath) {
 	}
 
 	return true;
+}
+
+void LoadFallbackFonts() {
+	const auto directory = QDir(u":/gui/fallback_fonts/"_q);
+	for (const auto &file : directory.entryInfoList(QDir::Files)) {
+		LoadCustomFont(Ui::Text::FontPath(file.canonicalFilePath()));
+	}
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+	const auto families = QFontDatabase::families();
+	const auto add = [&](QChar::Script script, const QString &family) {
+		if (families.contains(family, Qt::CaseInsensitive)) {
+			QFontDatabase::addApplicationFallbackFontFamily(script, family);
+		}
+	};
+	add(QChar::Script_Common, u"Noto Sans Math"_q);
+	add(QChar::Script_Common, u"Noto Sans Symbols2"_q);
+	add(QChar::Script_Arabic, u"Noto Sans Arabic"_q);
+	add(QChar::Script_Armenian, u"Noto Sans Armenian"_q);
+	add(QChar::Script_Bamum, u"Noto Sans Bamum"_q);
+	add(QChar::Script_Bengali, u"Noto Sans Bengali"_q);
+	add(QChar::Script_Devanagari, u"Noto Sans Devanagari"_q);
+	add(QChar::Script_Ethiopic, u"Noto Sans Ethiopic"_q);
+	add(QChar::Script_Georgian, u"Noto Sans Georgian"_q);
+	add(QChar::Script_Hebrew, u"Noto Sans Hebrew"_q);
+	add(QChar::Script_Thai, u"Noto Sans Thai"_q);
+#endif
 }
 
 [[nodiscard]] QString SystemMonospaceFont() {
@@ -397,6 +424,7 @@ void StartFonts() {
 	for (const auto &file : QDir(u":/gui/fonts/"_q).entryInfoList()) {
 		LoadCustomFont(Ui::Text::FontPath(file.canonicalFilePath()));
 	}
+	LoadFallbackFonts();
 
 	if (!QFontInfo(name).family().trimmed().startsWith(
 			name,

@@ -29,6 +29,8 @@ class Action;
 class ItemBase;
 class RippleAnimation;
 
+void SetItemSeparators(bool enabled);
+
 class Menu : public RpWidget {
 public:
 	Menu(QWidget *parent, const style::Menu &st = st::defaultMenu);
@@ -53,6 +55,7 @@ public:
 	void clearActions();
 	void clearLastSeparator();
 	void finishAnimating();
+	void refreshItemSeparators();
 
 	bool empty() const;
 
@@ -74,6 +77,7 @@ public:
 	}
 
 	void setChildShownAction(ItemBase *item);
+	void setInputSource(TriggeredSource source);
 	void setShowSource(TriggeredSource source);
 	void setForceWidth(int forceWidth);
 
@@ -107,13 +111,19 @@ public:
 	void setMouseReleaseDelegate(Fn<void(QPoint globalPosition)> delegate) {
 		_mouseReleaseDelegate = std::move(delegate);
 	}
-	void handleMouseRelease(QPoint globalPosition);
+	// Returns whether the release should click the original pressed row.
+	bool handleMouseRelease(
+		QPoint globalPosition,
+		ItemBase *pressedItem = nullptr,
+		Qt::MouseButton button = Qt::LeftButton);
 
 	void handlePressedOutside(QPoint globalPosition);
 
 	void setSelected(int selected, bool isMouseSelection);
 
 	[[nodiscard]] bool hasMouseMoved(const QPoint &globalPosition) const;
+	[[nodiscard]] bool acceptMouseHover(QPoint globalPosition);
+	bool takeMouseControl();
 	void mouseMoved();
 
 	[[nodiscard]] rpl::producer<> resizesFromInner() const;
@@ -126,6 +136,12 @@ protected:
 	void mouseReleaseEvent(QMouseEvent *e) override;
 
 private:
+	enum class MouseState : uchar {
+		Opening,
+		KeyboardSelection,
+		Active,
+	};
+
 	void updateSelected(QPoint globalPosition);
 	void init();
 
@@ -135,6 +151,7 @@ private:
 
 	[[nodiscard]] int recountWidth() const;
 	[[nodiscard]] int recountHeight() const;
+	[[nodiscard]] int itemGap(int index) const;
 	void resizeFromInner(int w, int h);
 
 	[[nodiscard]] QRect visibleRect() const;
@@ -161,6 +178,7 @@ private:
 	int _visibleBottom = 0;
 	bool _lastSelectedByMouse = false;
 	bool _pressedOutside = false;
+	MouseState _mouseState = MouseState::Opening;
 
 	int _motions = 0;
 	QPoint _mousePopupPosition;

@@ -7,6 +7,7 @@
 #pragma once
 
 #include "ui/widgets/buttons.h"
+#include "ui/oxdesk/material.h"
 #include "ui/effects/animations.h"
 #include "ui/text/text.h"
 #include "styles/style_widgets.h"
@@ -15,11 +16,6 @@ class QPainter;
 class Painter;
 
 namespace Ui {
-
-void SetMaterialSwitches(bool enabled);
-[[nodiscard]] bool MaterialSwitches();
-void SetMaterialDesign(bool enabled);
-[[nodiscard]] bool MaterialDesign();
 
 class AbstractCheckView {
 public:
@@ -51,6 +47,7 @@ public:
 	virtual ~AbstractCheckView() = default;
 
 private:
+	virtual bool usesMaterialSpatialMotion() const { return false; }
 	virtual void checkedChangedHook(anim::type animated) {
 	}
 
@@ -159,6 +156,8 @@ public:
 	void setLocked(bool locked);
 
 private:
+	bool usesMaterialSpatialMotion() const override { return true; }
+	void paintMaterial(QPainter &p, int left, int top, int outerWidth);
 	void paintXV(QPainter &p, int left, int top, int outerWidth, float64 toggled, const QBrush &brush);
 	QSize rippleSize() const;
 

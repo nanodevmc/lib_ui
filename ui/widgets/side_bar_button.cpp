@@ -4,6 +4,8 @@
 // For license and copyright information please follow this link:
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
+#include "ui/oxdesk/material_paint.h"
+#include "ui/oxdesk/material.h"
 #include "ui/widgets/side_bar_button.h"
 
 #include "ui/effects/ripple_animation.h"
@@ -14,11 +16,19 @@
 #include <QtGui/QtEvents>
 #include <QAccessible>
 
+#include <QtGui/QPainterPath>
+
 namespace Ui {
 namespace {
 
 constexpr auto kMaxLabelLines = 3;
 constexpr auto kPremiumLockedOpacity = 0.6;
+
+[[nodiscard]] bool ReportsSelection(
+		not_null<const AbstractButton*> button) {
+	return button->isPageTab()
+		|| (button->isListItem() && button->isVisibleTo(button->window()));
+}
 
 } // namespace
 
@@ -54,7 +64,7 @@ void SideBarButton::setActive(bool active) {
 		return;
 	}
 	_active = active;
-	if (isPageTab()) {
+	if (ReportsSelection(this)) {
 		// Announce selection via a dedicated selection event (the Windows
 		// bridge maps these to UIA_SelectionItem_ElementSelected); a generic
 		// state-change event is ignored for the selected state.
@@ -67,12 +77,13 @@ void SideBarButton::setActive(bool active) {
 }
 
 AccessibilityState SideBarButton::accessibilityState() const {
-	// Merge the base state so plain buttons keep reporting `pressed`. A tab
-	// exposes the active one as selected - persistently, independent of
-	// keyboard focus. A locked (premium) folder stays a focusable, invokable
-	// tab but can never become current, so it isn't selectable.
+	// Merge the base state so plain buttons keep reporting `pressed`. A tab or
+	// shown list item exposes the active one as selected - persistently,
+	// independent of keyboard focus. A locked (premium) folder stays a
+	// focusable, invokable item but can never become current, so it isn't
+	// selectable.
 	auto state = RippleButton::accessibilityState();
-	if (isPageTab()) {
+	if (ReportsSelection(this)) {
 		state.selectable = !_lock.locked;
 		state.selected = _active;
 	}
@@ -176,20 +187,28 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 	const auto clip = e->rect();
 
 	const auto &bg = _active ? _st.textBgActive : _st.textBg;
-	if (MaterialDesign() && width() > 24 && height() > 24) {
-		p.fillRect(clip, _st.textBg);
-		if (_active) {
-			auto hq = PainterHighQualityEnabler(p);
-			const auto pillRect = QRectF(rect()).adjusted(6.0, 3.0, -6.0, -3.0);
-			p.setPen(QPen(QColor(255, 255, 255, 22), 1.0));
-			p.setBrush(_st.textBgActive);
-			p.drawRoundedRect(pillRect, 14.0, 14.0);
-		}
+	if (MaterialDesign() && MaterialMenus() && width() > 24 && height() > 24) {
+		PaintMaterialSidebarBackground(p, {
+			.clip = clip,
+			.rect = rect(),
+			.background = _st.textBg->c,
+			.selection = _st.textFgActive->c,
+			.active = _active,
+		});
 	} else {
 		p.fillRect(clip, bg);
 	}
 
-	RippleButton::paintRipple(p, 0, 0);
+	if (MaterialDesign() && MaterialMenus() && width() > 24 && height() > 24) {
+		auto clip = QPainterPath();
+		clip.addRoundedRect(QRectF(rect()).adjusted(6., 3., -6., -3.), 14., 14.);
+		p.save();
+		p.setClipPath(clip, Qt::IntersectClip);
+		RippleButton::paintRipple(p, 0, 0);
+		p.restore();
+	} else {
+		RippleButton::paintRipple(p, 0, 0);
+	}
 
 	if (_lock.locked) {
 		p.setOpacity(kPremiumLockedOpacity);

@@ -22,7 +22,6 @@
 #include <QtGui/QtEvents>
 
 namespace Ui {
-
 class LayerStackWidget::BackgroundWidget : public RpWidget {
 public:
 	using RpWidget::RpWidget;
@@ -996,7 +995,11 @@ void LayerStackWidget::initChildLayer(LayerWidget *layer) {
 	layer->setClosedCallback([=] { closeLayer(layer); });
 	layer->setResizedCallback([=] { updateLayerBoxes(); });
 	Ui::SendPendingMoveResizeEvents(layer);
+	const auto weak = base::make_weak(layer);
 	layer->parentResized();
+	if (weak) {
+		Ui::SendPendingMoveResizeEvents(weak.get());
+	}
 }
 
 void LayerStackWidget::fixOrder() {
