@@ -46,7 +46,10 @@ void RefreshRoundedLayers() {
 	for (const auto widget : QApplication::allWidgets()) {
 		if (const auto popup = dynamic_cast<PopupMenu*>(widget)) {
 			popup->updateMenuMask();
-			popup->update();
+			// The show animation keeps a rendered snapshot with its own corner
+			// mask. Rebuild it too, otherwise a settings change can leave the
+			// popup rectangular until the animation finishes.
+			popup->refreshAnimationCache();
 		}
 		if (const auto layer = dynamic_cast<LayerWidget*>(widget)) {
 			if (const auto parent = layer->parentWidget()) {
