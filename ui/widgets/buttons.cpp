@@ -1036,10 +1036,6 @@ void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
 	}
 	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);
 }
-		return;
-	}
-	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);
-}
 
 void SettingsButton::paintText(Painter &p, bool over, int outerw) const {
 	const auto available = textAvailableWidth(outerw);
