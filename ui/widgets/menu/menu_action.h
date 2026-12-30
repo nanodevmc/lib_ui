@@ -63,7 +63,7 @@ protected:
 	int contentHeight() const override;
 
 	void paintBackground(QPainter &p, bool selected);
-	void paintText(Painter &p);
+	void paintText(QPainter &p);
 
 private:
 	void updateTextWidth();

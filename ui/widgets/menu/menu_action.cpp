@@ -112,7 +112,7 @@ void Action::paintBackground(QPainter &p, bool selected) {
 	}
 }
 
-void Action::paintText(Painter &p) {
+void Action::paintText(QPainter &p) {
 	_text.drawLeftElided(
 		p,
 		_st.itemPadding.left(),

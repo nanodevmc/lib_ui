@@ -1020,7 +1020,7 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 	}
 }
 
-void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
+void SettingsButton::paintBg(QPainter &p, const QRect &rect, bool over) const {
 	if (MaterialDesign() && MaterialSettings()) {
 		const auto expressive = MaterialExpressiveCards();
 		PaintMaterialSettingsBackground(p, {
@@ -1037,7 +1037,7 @@ void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
 	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);
 }
 
-void SettingsButton::paintText(Painter &p, bool over, int outerw) const {
+void SettingsButton::paintText(QPainter &p, bool over, int outerw) const {
 	const auto available = textAvailableWidth(outerw);
 	if (available <= 0) {
 		return;
@@ -1063,7 +1063,7 @@ int SettingsButton::textAvailableWidth(int outerw) const {
 		- (_toggle ? (_st.toggleSkip + _toggle->getSize().width()) : 0);
 }
 
-void SettingsButton::paintToggle(Painter &p, int outerw) const {
+void SettingsButton::paintToggle(QPainter &p, int outerw) const {
 	if (_toggle) {
 		auto rect = toggleRect();
 		_toggle->paint(p, rect.left(), rect.top(), outerw);
