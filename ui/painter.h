@@ -11,6 +11,83 @@
 #include <QtCore/QPoint>
 #include <QtGui/QPainter>
 
+namespace Ui {
+
+inline void DrawTextLeft(
+		QPainter &p,
+		int x,
+		int y,
+		int outerWidth,
+		const QString &text,
+		int textWidth = -1) {
+	const auto metrics = p.fontMetrics();
+	if (style::RightToLeft()) {
+		if (textWidth < 0) textWidth = metrics.horizontalAdvance(text);
+		x = outerWidth - x - textWidth;
+	}
+	const auto adjusted = style::FindAdjustResult(p.font());
+	p.drawText(x, y + (adjusted ? adjusted->iascent : metrics.ascent()), text);
+}
+
+inline void DrawTextRight(
+		QPainter &p,
+		int x,
+		int y,
+		int outerWidth,
+		const QString &text,
+		int textWidth = -1) {
+	const auto metrics = p.fontMetrics();
+	if (!style::RightToLeft()) {
+		if (textWidth < 0) textWidth = metrics.horizontalAdvance(text);
+		x = outerWidth - x - textWidth;
+	}
+	const auto adjusted = style::FindAdjustResult(p.font());
+	p.drawText(x, y + (adjusted ? adjusted->iascent : metrics.ascent()), text);
+}
+
+inline void DrawPixmapLeft(
+		QPainter &p,
+		int x,
+		int y,
+		int outerWidth,
+		const QPixmap &pixmap) {
+	if (style::RightToLeft()) {
+		x = int(outerWidth - x - pixmap.width() / pixmap.devicePixelRatio());
+	}
+	p.drawPixmap(x, y, pixmap);
+}
+
+inline void DrawPixmapLeft(
+		QPainter &p,
+		QPoint position,
+		int outerWidth,
+		const QPixmap &pixmap) {
+	DrawPixmapLeft(p, position.x(), position.y(), outerWidth, pixmap);
+}
+
+inline void DrawPixmapLeft(
+		QPainter &p,
+		QRect target,
+		int outerWidth,
+		const QPixmap &pixmap,
+		QRect source) {
+	p.drawPixmap(style::rtlrect(target, outerWidth), pixmap, source);
+}
+
+inline void DrawPixmapRight(
+		QPainter &p,
+		int x,
+		int y,
+		int outerWidth,
+		const QPixmap &pixmap) {
+	if (!style::RightToLeft()) {
+		x = int(outerWidth - x - pixmap.width() / pixmap.devicePixelRatio());
+	}
+	p.drawPixmap(x, y, pixmap);
+}
+
+} // namespace Ui
+
 namespace Ui::Text {
 struct SpoilerMess;
 } // namespace Ui::Text
